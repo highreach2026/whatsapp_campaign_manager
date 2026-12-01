@@ -237,7 +237,7 @@ export default function Home() {
             <label>Approved Meta template name<input name="templateName" placeholder="e.g. high_reach_services_intro or hello_world" required /></label>
             <label>Language code<input name="languageCode" placeholder="e.g. en or en_US" required /></label>
             <label>Body variable fields<input name="bodyVariableFields" placeholder="e.g. name,company (leave blank if none)" /><small>Comma-separated contact fields matching template {"{{1}}"}, {"{{2}}"} etc. Leave empty if your template has no variables.</small></label>
-            <label>Dynamic URL button parameter<input name="urlButtonParameter" placeholder="e.g. offer123" /><small>Required only when your approved template has a dynamic URL button. Enter the value that replaces the URL variable (for example, for https://example.com/{{1}}, enter offer123 — not the full URL).</small></label>
+            <label>Dynamic URL button parameter<input name="urlButtonParameter" placeholder="e.g. offer123" /><small>Required only when your approved template has a dynamic URL button. Enter the value that replaces the URL variable (for example, for <code>https://example.com/{"{{1}}"}</code>, enter offer123 — not the full URL).</small></label>
             <div className="sendSummary">
               <div><span>Recipients</span><b>{selected.length}</b></div>
               <div><span>Header media</span><b>{mediaId ? headerType : "None"}</b></div>
