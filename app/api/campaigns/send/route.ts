@@ -14,6 +14,7 @@ const schema = z.object({
   languageCode: z.string().trim().min(2).max(15).default("en"),
   contactIds: z.array(z.string().uuid()).min(1),
   bodyVariableFields: z.array(z.string().trim()).max(10).default([]),
+  urlButtonParameter: z.string().trim().optional(),
   headerMediaId: z.string().trim().optional(),
   headerType: z.enum(["image", "video", "document"]).optional(),
 });
@@ -82,6 +83,7 @@ export async function POST(request: NextRequest) {
           templateName: input.templateName,
           languageCode: input.languageCode,
           bodyValues,
+          urlButtonParameter: input.urlButtonParameter,
           headerMediaId: input.headerMediaId,
           headerType: input.headerType,
         });
