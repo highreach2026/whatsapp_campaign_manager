@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase";
+import { looksLikePhone, normalizePhone } from "@/lib/phone";
 import { sendTemplateMessage } from "@/lib/whatsapp";
 
 export const runtime = "nodejs";
@@ -67,19 +68,24 @@ export async function POST(request: NextRequest) {
     if (campaignError) throw new Error(campaignError.message);
     const campaign = campaignData as any;
 
+    let queued = 0;
     let sent = 0;
     let failed = 0;
     const failures: any[] = [];
 
     for (const contact of eligible) {
+      const to = normalizePhone(contact.phone);
       try {
+        if (!looksLikePhone(to)) {
+          throw new Error(`Invalid recipient phone number: ${contact.phone}`);
+        }
         const bodyValues = input.bodyVariableFields.map((field) => fieldValue(contact, field).trim());
         const missing = input.bodyVariableFields.filter((_, i) => !bodyValues[i]);
         if (missing.length) {
           throw new Error(`Contact has no value for template variable field(s): ${missing.join(", ")}. Meta rejects empty variables.`);
         }
         const response = await sendTemplateMessage({
-          to: contact.phone,
+          to,
           templateName: input.templateName,
           languageCode: input.languageCode,
           bodyValues,
@@ -88,40 +94,64 @@ export async function POST(request: NextRequest) {
           headerType: input.headerType,
         });
         const metaMessageId = response?.messages?.[0]?.id || null;
-        await db.from("message_logs").insert({
+        if (!metaMessageId) {
+          throw new Error("Meta API did not return a message ID.");
+        }
+        // Meta's /messages and /marketing_messages endpoints return "accepted" or
+        // "held_for_quality_assessment" synchronously; true "sent"/"delivered"/"failed"
+        // status arrives asynchronously via the WhatsApp webhook.
+        const metaMessageStatus = String(response?.messages?.[0]?.message_status || "").toLowerCase();
+        const initialStatus = metaMessageStatus === "sent" ? "sent" : "queued";
+
+        const { error: logError } = await db.from("message_logs").insert({
           campaign_id: campaign.id,
           contact_id: contact.id,
-          phone: contact.phone,
+          phone: to,
           meta_message_id: metaMessageId,
           template_name: input.templateName,
-          status: "sent",
-          sent_at: new Date().toISOString(),
+          status: initialStatus,
+          sent_at: initialStatus === "sent" ? new Date().toISOString() : null,
         } as any);
-        sent++;
+        if (logError) {
+          console.error("Failed to insert message_logs row:", logError.message);
+        }
+        if (initialStatus === "sent") sent++;
+        else queued++;
       } catch (error: any) {
         failed++;
-        failures.push({ phone: contact.phone, error: error.message });
-        await db.from("message_logs").insert({
+        failures.push({ phone: to || contact.phone, error: error.message });
+        const { error: logError } = await db.from("message_logs").insert({
           campaign_id: campaign.id,
           contact_id: contact.id,
-          phone: contact.phone,
+          phone: to || contact.phone,
           template_name: input.templateName,
           status: "failed",
           error: error.message,
           failed_at: new Date().toISOString(),
         } as any);
+        if (logError) {
+          console.error("Failed to insert failed message_logs row:", logError.message);
+        }
       }
     }
 
     await (db.from("campaigns") as any).update({
-      status: failed === eligible.length ? "failed" : "completed",
+      status: failed === eligible.length ? "failed" : queued > 0 ? "processing" : "completed",
       sent_count: sent,
       failed_count: failed,
-      completed_at: new Date().toISOString(),
+      completed_at: queued === 0 ? new Date().toISOString() : null,
     }).eq("id", campaign.id);
 
 
-    return NextResponse.json({ campaignId: campaign.id, eligible: eligible.length, sent, failed, failures: failures.slice(0, 20) });
+    return NextResponse.json({
+      campaignId: campaign.id,
+      eligible: eligible.length,
+      queued,
+      accepted: queued + sent,
+      sent,
+      failed,
+      failures: failures.slice(0, 20),
+    });
 
   } catch (error: any) {
     if (error?.name === "ZodError") {

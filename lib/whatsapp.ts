@@ -27,6 +27,7 @@ const META_ERROR_HINTS: Record<number, string> = {
   131005: "Access denied. The token lacks permission for this phone number.",
   131008: "A required parameter is missing.",
   131009: "A parameter value is invalid.",
+  131021: "Recipient cannot be the same as the business sender phone number.",
   131026: "Message undeliverable. Check the recipient's WhatsApp account.",
   131030: "Recipient is not in the allowed list.",
   131031: "Business account locked or restricted.",
@@ -36,7 +37,10 @@ const META_ERROR_HINTS: Record<number, string> = {
   131049: "Meta limited marketing messages to this user. Try again later.",
   131050: "The user has stopped marketing messages from your business.",
   131051: "Unsupported message type.",
+  131052: "Media download error. Re-upload the media and retry.",
+  131053: "Media upload error. Check file size and MIME type.",
   131056: "Too many messages to the same user in a short time.",
+  131057: "Account is in maintenance mode.",
   131066: "Marketing message not delivered because of template quality or price limits.",
   132000: "Template variable count does not match the approved template.",
   132001: "Template does not exist for this name and language, or is not approved.",
@@ -48,6 +52,7 @@ const META_ERROR_HINTS: Record<number, string> = {
   133010: "Phone number is not registered on the WhatsApp Business Platform.",
   130429: "Throughput rate limit hit. Slow down.",
   131048: "Spam rate limit hit. Reduce sending volume.",
+  135000: "Generic user error.",
   368: "Temporarily blocked for policy violations.",
 };
 
@@ -55,13 +60,16 @@ export function describeMetaError(error: any): string {
   if (!error) return "Delivery failed";
 
   const code = Number(error.code);
+  const title = String(error.title || "").trim();
+  const errMsg = String(error.message || "").trim();
+  const details = String(error.error_data?.details || "").trim();
 
-  const base =
-    error.error_data?.details ||
-    error.message ||
-    error.title ||
-    "Meta API error";
+  const parts: string[] = [];
+  if (title) parts.push(title);
+  if (errMsg && errMsg !== title) parts.push(errMsg);
+  if (details && details !== title && details !== errMsg) parts.push(details);
 
+  const base = parts.join(" — ") || "Meta API error";
   const hint = META_ERROR_HINTS[code];
 
   return `${Number.isFinite(code) ? `[${code}] ` : ""}${base}${

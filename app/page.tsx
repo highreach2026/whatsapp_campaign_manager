@@ -52,6 +52,13 @@ export default function Home() {
 
   useEffect(() => { refresh(); }, []);
 
+  useEffect(() => {
+    const hasPending = messages.some((m) => m.status === "queued");
+    if (!hasPending) return;
+    const timer = setInterval(() => { refresh(); }, 5000);
+    return () => clearInterval(timer);
+  }, [messages]);
+
   const eligible = useMemo(() => contacts.filter((c) => c.opt_in && !c.opted_out_at), [contacts]);
   const stats = useMemo(() => ({
     contacts: contacts.length,
@@ -136,7 +143,13 @@ export default function Home() {
       const data = await res.json().catch(() => ({ error: `Server HTTP ${res.status}` }));
       if (res.ok) {
         const firstErr = data.failures?.[0]?.error ? ` (${data.failures[0].error})` : "";
-        setNotice(`Campaign finished: ${data.sent} sent, ${data.failed} failed.${firstErr}`);
+        const queuedCount = data.queued ?? 0;
+        const sentCount = data.sent ?? 0;
+        if (queuedCount > 0) {
+          setNotice(`Campaign queued: ${queuedCount} accepted by Meta (awaiting delivery webhook), ${data.failed} failed immediately.${firstErr}`);
+        } else {
+          setNotice(`Campaign finished: ${sentCount} sent, ${data.failed} failed.${firstErr}`);
+        }
       } else {
         const detail = data.details?.[0] ? ` (${data.details[0].path?.join(".")}: ${data.details[0].message})` : "";
         setNotice((data.error || "Campaign send failed.") + detail);
@@ -249,10 +262,13 @@ export default function Home() {
       </section>
 
       <section className="panel logPanel">
-        <div className="panelTitle"><span>05</span><h3>Recent delivery activity</h3></div>
+        <div className="panelTitle" style={{ justifyContent: "space-between", width: "100%" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}><span>05</span><h3>Recent delivery activity</h3></div>
+          <button type="button" className="secondary" onClick={refresh} disabled={busy}>Refresh</button>
+        </div>
         <div className="tableWrap">
-          <table><thead><tr><th>Phone</th><th>Template</th><th>Status</th><th>Time</th></tr></thead>
-            <tbody>{messages.slice(0, 30).map((m) => <tr key={m.id}><td>+{m.phone}</td><td>{m.template_name || "—"}</td><td><span className={`pill ${m.status}`}>{m.status}</span></td><td>{new Date(m.created_at).toLocaleString()}</td></tr>)}</tbody></table>
+          <table><thead><tr><th>Phone</th><th>Template</th><th>Status</th><th>Details</th><th>Time</th></tr></thead>
+            <tbody>{messages.slice(0, 30).map((m) => <tr key={m.id}><td>+{m.phone}</td><td>{m.template_name || "—"}</td><td><span className={`pill ${m.status}`}>{m.status}</span></td><td className="errorCell">{m.error || "—"}</td><td>{new Date(m.created_at).toLocaleString()}</td></tr>)}</tbody></table>
         </div>
       </section>
 

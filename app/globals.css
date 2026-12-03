@@ -502,9 +502,22 @@ th {
   color:      #1465a8;
 }
 
+.pill.queued {
+  background: #fef3c7;
+  color:      #92400e;
+}
+
 .pill.failed {
   background: #ffe6e3;
   color:      #a52f20;
+}
+
+.errorCell {
+  max-width:   360px;
+  color:       #7f1d1d;
+  font-size:   12px;
+  line-height: 1.4;
+  word-break:  break-word;
 }
 
 /* ============================================

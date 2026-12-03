@@ -12,6 +12,12 @@ const STOP_WORDS = new Set(["stop", "unsubscribe", "cancel", "opt out", "optout"
 // Status can only move forward. A late "delivered" must never overwrite "read".
 const STATUS_RANK: Record<string, number> = { queued: 0, sent: 1, delivered: 2, read: 3, failed: 4 };
 
+function normalizeWebhookStatus(raw: unknown): string {
+  const value = String(raw || "").trim().toLowerCase();
+  if (value === "accepted" || value === "held_for_quality_assessment") return "queued";
+  return value;
+}
+
 function validMetaSignature(rawBody: string, signatureHeader: string | null): boolean {
   const secret = process.env.META_APP_SECRET;
   if (!secret || !signatureHeader?.startsWith("sha256=")) return false;
@@ -67,6 +73,8 @@ export async function POST(request: NextRequest) {
   if (!db) return new NextResponse("Server unconfigured", { status: 500 });
 
   try {
+    const touchedCampaignIds = new Set<string>();
+
     for (const entry of payload?.entry || []) {
       for (const change of entry?.changes || []) {
         if (change?.field && change.field !== "messages") continue;
@@ -74,13 +82,24 @@ export async function POST(request: NextRequest) {
 
         for (const status of value.statuses || []) {
           const id = status?.id;
-          const state = String(status?.status || "");
+          const state = normalizeWebhookStatus(status?.status);
           if (!id || !(state in STATUS_RANK)) continue;
 
-          const { data: existing } = await (db.from("message_logs") as any)
-            .select("status")
+          let { data: existing } = await (db.from("message_logs") as any)
+            .select("id,status,campaign_id")
             .eq("meta_message_id", id)
             .maybeSingle();
+
+          // Brief retry in case Meta's webhook arrives before campaigns/send commits the row.
+          if (!existing) {
+            await new Promise((r) => setTimeout(r, 300));
+            const retry = await (db.from("message_logs") as any)
+              .select("id,status,campaign_id")
+              .eq("meta_message_id", id)
+              .maybeSingle();
+            existing = retry.data;
+          }
+
           const currentRank = STATUS_RANK[existing?.status as string] ?? -1;
           if (existing && STATUS_RANK[state] <= currentRank) continue;
 
@@ -90,10 +109,29 @@ export async function POST(request: NextRequest) {
           if (state === "delivered") update.delivered_at = at;
           if (state === "read") update.read_at = at;
           if (state === "failed") {
+            const metaErr = status?.errors?.[0] || status?.error;
             update.failed_at = at;
-            update.error = describeMetaError(status?.errors?.[0]);
+            update.error = describeMetaError(metaErr);
+            console.error("WhatsApp delivery webhook failed:", {
+              meta_message_id: id,
+              recipient: status?.recipient_id,
+              error: metaErr,
+            });
           }
-          await (db.from("message_logs") as any).update(update).eq("meta_message_id", id);
+
+          if (existing) {
+            await (db.from("message_logs") as any).update(update).eq("meta_message_id", id);
+            if (existing.campaign_id) touchedCampaignIds.add(existing.campaign_id);
+          } else {
+            await (db.from("message_logs") as any).upsert(
+              {
+                meta_message_id: id,
+                phone: normalizePhone(status?.recipient_id || "") || "unknown",
+                ...update,
+              },
+              { onConflict: "meta_message_id" }
+            );
+          }
         }
 
         for (const message of value.messages || []) {
@@ -126,6 +164,27 @@ export async function POST(request: NextRequest) {
           }
         }
       }
+    }
+
+    for (const campaignId of touchedCampaignIds) {
+      const { data: logs } = await (db.from("message_logs") as any)
+        .select("status")
+        .eq("campaign_id", campaignId);
+      if (!Array.isArray(logs)) continue;
+
+      const queuedCount = logs.filter((l: any) => l.status === "queued").length;
+      const sentCount = logs.filter((l: any) => ["sent", "delivered", "read"].includes(l.status)).length;
+      const failedCount = logs.filter((l: any) => l.status === "failed").length;
+      const allFailed = logs.length > 0 && failedCount === logs.length;
+
+      await (db.from("campaigns") as any)
+        .update({
+          sent_count: sentCount,
+          failed_count: failedCount,
+          status: queuedCount > 0 ? "processing" : allFailed ? "failed" : "completed",
+          completed_at: queuedCount === 0 ? new Date().toISOString() : null,
+        })
+        .eq("id", campaignId);
     }
   } catch (error) {
     // Always acknowledge with 200 so Meta does not keep retrying; log for investigation.
