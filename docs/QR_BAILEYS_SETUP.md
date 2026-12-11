@@ -72,25 +72,21 @@ QR_AUTO_START_WORKER=true
 
 ---
 
-## 4. Deployment Instructions
+## 4. Deployment Instructions (No Docker Required)
 
-### Option A: 100% on Vercel (Recommended if you host on Vercel)
-This repository includes a **Vercel Daemon** (`wa_worker` in `vercel.json`, Public Beta on all Vercel plans, production deployments only) that runs a single persistent container in **`bom1` (Mumbai)** alongside your Next.js app:
-
+### Option A: Dashboard on Vercel + Plain Node.js QR Worker (No Docker)
 1. Run **both** additive migrations in Supabase SQL Editor:
    - `supabase/qr_baileys_upgrade.sql`
    - `supabase/qr_vercel_daemon_upgrade.sql`
-2. Ensure your Vercel **Production** environment variables include:
-   - `SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `ADMIN_USERNAME` and `ADMIN_PASSWORD`
-   - *(Optional)* `QR_SESSION_ENCRYPTION_KEY` (random 32+ char secret to encrypt Baileys auth keys in Supabase; falls back to `SUPABASE_SERVICE_ROLE_KEY`)
-3. Push to `main` so Vercel builds the Next.js app **and** the `worker/Dockerfile` daemon image (`wa_worker`, 1 instance in `bom1`).
-4. Open your production URL → switch to **WhatsApp QR (Baileys)** → confirm **Vercel Worker Online** → add an account and click **Connect & Show QR**.
+2. Deploy the Next.js dashboard to **Vercel** as a normal Next.js app (no `vercel.json` or Docker required).
+3. Start the plain Node.js QR worker on any persistent Node host (Railway, Render, VPS/PM2, or your own PC) using the same `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`:
+   ```bash
+   npm install
+   npm run worker
+   ```
+4. Open your Vercel dashboard → **WhatsApp QR (Baileys)** → confirm **QR Worker Online** → add an account and click **Connect & Show QR**.
 
-> **Note:** During Vercel Daemons Public Beta, daemons run on **Production** deployments only (not Preview deployments).
-
-### Option B: Persistent Node.js Server (Local Windows, VPS/PM2, Docker, Railway, Render)
+### Option B: All-in-One Persistent Node.js Server (Local Windows, VPS/PM2, Railway, Render)
 - **Local Windows / macOS / Linux**:
   ```bash
   npm ci
@@ -104,9 +100,6 @@ This repository includes a **Vercel Daemon** (`wa_worker` in `vercel.json`, Publ
   pm2 start npm --name highreach-whatsapp -- start
   pm2 save
   ```
-- **Docker / Railway / Render / Fly.io**:
-  - Run `npm run start` as a single web service instance (`replicas: 1`).
-  - Mount a **persistent disk volume** to `WA_DATA_DIR` (e.g. `/var/data/highreach-wa`) so WhatsApp sessions and template media persist across redeploys and container restarts.
 
 ---
 

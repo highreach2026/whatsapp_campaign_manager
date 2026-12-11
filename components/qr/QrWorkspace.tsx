@@ -143,7 +143,7 @@ export default function QrWorkspace({ onParentRefresh }: Props) {
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           {workerMode === "remote" && (
             <span className={`pill qrStatusPill ${workerOnline ? "connected" : "connecting"}`}>
-              {workerOnline ? "Vercel Worker Online" : "Waiting for Vercel Worker"}
+              {workerOnline ? "QR Worker Online" : "QR Worker Offline"}
             </span>
           )}
           <span className={`pill qrStatusPill ${connectedCount > 0 ? "connected" : "disconnected"}`}>
@@ -154,9 +154,7 @@ export default function QrWorkspace({ onParentRefresh }: Props) {
 
       {workerMode === "remote" && !workerOnline && (
         <div className="qrInlineWarn" style={{ marginBottom: 18 }}>
-          <b>Vercel Daemon (`worker`) is not reporting a heartbeat yet.</b> Ensure you have run{" "}
-          <code>supabase/qr_vercel_daemon_upgrade.sql</code> in Supabase SQL Editor and deployed to{" "}
-          <b>Production</b> on Vercel (Vercel Daemons run on Production deployments only).
+          <b>QR Worker is offline.</b> Vercel Serverless cannot hold persistent WhatsApp WebSocket connections directly. Start the plain Node.js worker (<code>npm run worker</code> on a persistent Node host or your PC with the same <code>SUPABASE_URL</code> &amp; <code>SUPABASE_SERVICE_ROLE_KEY</code>) and ensure <code>supabase/qr_vercel_daemon_upgrade.sql</code> has been run in Supabase.
         </div>
       )}
 
