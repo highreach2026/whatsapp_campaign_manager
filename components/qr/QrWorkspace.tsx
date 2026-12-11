@@ -154,7 +154,7 @@ export default function QrWorkspace({ onParentRefresh }: Props) {
 
       {workerMode === "remote" && !workerOnline && (
         <div className="qrInlineWarn" style={{ marginBottom: 18 }}>
-          <b>Vercel Daemon (`wa_worker`) is not reporting a heartbeat yet.</b> Ensure you have run{" "}
+          <b>Vercel Daemon (`worker`) is not reporting a heartbeat yet.</b> Ensure you have run{" "}
           <code>supabase/qr_vercel_daemon_upgrade.sql</code> in Supabase SQL Editor and deployed to{" "}
           <b>Production</b> on Vercel (Vercel Daemons run on Production deployments only).
         </div>
