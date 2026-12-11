@@ -30,9 +30,14 @@ export const MAX_QR_MEDIA_BYTES = 16 * 1024 * 1024; // 16 MB WhatsApp safe limit
 
 export function getDataRootDir(): string {
   const configured = (process.env.WA_DATA_DIR || ".data").trim();
-  return path.isAbsolute(configured)
+  const resolved = path.isAbsolute(configured)
     ? configured
     : path.resolve(process.cwd(), configured);
+  // Guard against read-only serverless directories (e.g. Vercel /var/task).
+  if (resolved.startsWith("/var/task")) {
+    return "/tmp/highreach-wa-data";
+  }
+  return resolved;
 }
 
 export function getSessionsRootDir(): string {
