@@ -320,6 +320,24 @@ async function recomputeCampaignStats(campaignId) {
 // =========================================================================
 const runtimes = new Map();
 let shuttingDown = false;
+let cachedBaileysVersion = undefined;
+
+async function resolveBaileysVersion() {
+  if (cachedBaileysVersion) return cachedBaileysVersion;
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3000);
+    const latest = await fetchLatestBaileysVersion({ signal: controller.signal }).finally(() =>
+      clearTimeout(timeout)
+    );
+    if (Array.isArray(latest?.version) && latest.version.length === 3) {
+      cachedBaileysVersion = latest.version;
+    }
+  } catch {
+    // Fall back to Baileys built-in version immediately so QR generation is never delayed.
+  }
+  return cachedBaileysVersion;
+}
 
 function getRuntime(accountId) {
   let rt = runtimes.get(accountId);
@@ -385,15 +403,7 @@ async function connectAccount(accountId) {
 
   try {
     const { state, saveCreds } = await useSupabaseAuthState(accountId);
-    let version;
-    try {
-      const latest = await fetchLatestBaileysVersion();
-      if (Array.isArray(latest?.version) && latest.version.length === 3) {
-        version = latest.version;
-      }
-    } catch {
-      // fallback to built-in version
-    }
+    const version = await resolveBaileysVersion();
 
     const socket = makeWASocket({
       ...(version ? { version } : {}),
@@ -1155,8 +1165,13 @@ async function sleep(ms) {
 }
 
 async function main() {
-  log("info", "Starting High Reach WhatsApp QR Daemon Worker...");
-  await writeHeartbeat().catch(() => {});
+  log("info", "Starting High Reach WhatsApp QR Worker...");
+  void resolveBaileysVersion();
+  await writeHeartbeat().catch((e) =>
+    log("warn", "Heartbeat write failed (have you run supabase/qr_vercel_daemon_upgrade.sql?)", {
+      error: e?.message,
+    })
+  );
   await recoverStaleJobs().catch((e) => log("warn", "Startup recovery warning", { error: e?.message }));
   await restoreSavedAccounts().catch((e) => log("warn", "Session restore warning", { error: e?.message }));
 
@@ -1178,7 +1193,7 @@ async function main() {
     } catch (err) {
       log("error", "Worker loop error", { error: err?.message || String(err) });
     }
-    await sleep(1500);
+    await sleep(800);
   }
 }
 
