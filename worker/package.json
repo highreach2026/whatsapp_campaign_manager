@@ -1,0 +1,19 @@
+{
+  "name": "highreach-whatsapp-qr-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "@supabase/supabase-js": "^2.57.4",
+    "@whiskeysockets/baileys": "^7.2.1",
+    "pino": "^9.6.0",
+    "qrcode": "^1.5.4"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}

@@ -72,11 +72,25 @@ QR_AUTO_START_WORKER=true
 
 ---
 
-## 4. Persistent Node.js Deployment Instructions
+## 4. Deployment Instructions
 
-Because Baileys maintains live WebSocket connections and the scheduler runs a non-blocking background worker (`instrumentation.ts`), **QR Mode requires a persistent Node.js server** (it will **not** keep sockets connected on stateless serverless platforms such as Vercel Serverless Functions or static GitHub Pages).
+### Option A: 100% on Vercel (Recommended if you host on Vercel)
+This repository includes a **Vercel Daemon** (`wa_worker` in `vercel.json`, Public Beta on all Vercel plans, production deployments only) that runs a single persistent container in **`bom1` (Mumbai)** alongside your Next.js app:
 
-### Recommended Hosting Options
+1. Run **both** additive migrations in Supabase SQL Editor:
+   - `supabase/qr_baileys_upgrade.sql`
+   - `supabase/qr_vercel_daemon_upgrade.sql`
+2. Ensure your Vercel **Production** environment variables include:
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `ADMIN_USERNAME` and `ADMIN_PASSWORD`
+   - *(Optional)* `QR_SESSION_ENCRYPTION_KEY` (random 32+ char secret to encrypt Baileys auth keys in Supabase; falls back to `SUPABASE_SERVICE_ROLE_KEY`)
+3. Push to `main` so Vercel builds the Next.js app **and** the `worker/Dockerfile` daemon image (`wa_worker`, 1 instance in `bom1`).
+4. Open your production URL → switch to **WhatsApp QR (Baileys)** → confirm **Vercel Worker Online** → add an account and click **Connect & Show QR**.
+
+> **Note:** During Vercel Daemons Public Beta, daemons run on **Production** deployments only (not Preview deployments).
+
+### Option B: Persistent Node.js Server (Local Windows, VPS/PM2, Docker, Railway, Render)
 - **Local Windows / macOS / Linux**:
   ```bash
   npm ci

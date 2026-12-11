@@ -6,6 +6,7 @@ import { getBaileysManager } from "@/lib/qr/baileysManager";
 import { ensureQrRuntimeBootstrapped } from "@/lib/qr/bootstrap";
 import { formatDbError, recomputeQrCampaignStats, requireDb } from "@/lib/qr/dbHelpers";
 import { clampRateLimitSettings } from "@/lib/qr/rateLimiter";
+import { isRemoteWorkerMode } from "@/lib/qr/runtimeMode";
 import { getQrScheduler } from "@/lib/qr/scheduler";
 import { getQrRateLimitSettings } from "@/lib/qr/settingsStore";
 import { renderQrTemplate } from "@/lib/qr/templateEngine";
@@ -62,12 +63,13 @@ export async function GET() {
       );
     }
 
-    const manager = getBaileysManager();
+    const remote = isRemoteWorkerMode();
+    const manager = remote ? null : getBaileysManager();
     const accountMap = new Map<string, { label: string; status: string }>();
     for (const acc of accountsRes.data || []) {
       accountMap.set(acc.id, {
         label: acc.label,
-        status: manager.getRuntimeStatus(acc.id),
+        status: remote ? acc.status || "disconnected" : manager!.getRuntimeStatus(acc.id),
       });
     }
 
@@ -140,7 +142,12 @@ export async function POST(request: NextRequest) {
       input.scheduledAt && Date.parse(input.scheduledAt) > Date.now() + 10_000
     );
 
-    if (!isScheduledForFuture && !manager.isAccountConnected(account.id)) {
+    const remote = isRemoteWorkerMode();
+    const isConnected = remote
+      ? account.status === "connected"
+      : manager.isAccountConnected(account.id);
+
+    if (!isScheduledForFuture && !isConnected) {
       return NextResponse.json(
         {
           error: `WhatsApp account "${account.label}" is not connected. Scan its QR code first, or schedule the campaign for later.`,
@@ -329,7 +336,7 @@ export async function POST(request: NextRequest) {
 
     await recomputeQrCampaignStats(campaign.id);
 
-    if (!isScheduledForFuture) {
+    if (!isScheduledForFuture && !remote) {
       getQrScheduler().triggerNow();
     }
 

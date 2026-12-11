@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getBaileysManager } from "@/lib/qr/baileysManager";
 import { formatDbError, requireDb } from "@/lib/qr/dbHelpers";
+import { isRemoteWorkerMode } from "@/lib/qr/runtimeMode";
+import { deleteSupabaseSession } from "@/lib/qr/supabaseAuthState";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +15,11 @@ export async function DELETE(
     const { id } = await context.params;
     const db = requireDb();
 
-    await getBaileysManager().removeAccountRuntime(id);
+    if (isRemoteWorkerMode()) {
+      await deleteSupabaseSession(id).catch(() => {});
+    } else {
+      await getBaileysManager().removeAccountRuntime(id);
+    }
 
     const { error } = await (db.from("whatsapp_accounts") as any).delete().eq("id", id);
     if (error) {

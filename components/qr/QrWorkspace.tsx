@@ -42,6 +42,8 @@ export default function QrWorkspace({ onParentRefresh }: Props) {
   const [summary, setSummary] = useState<QrDashboardSummary | null>(null);
   const [settings, setSettings] = useState<QrRateLimitSettings>(DEFAULT_SETTINGS);
   const [inspectedCampaignId, setInspectedCampaignId] = useState<string | null>(null);
+  const [workerMode, setWorkerMode] = useState<"local" | "remote">("local");
+  const [workerOnline, setWorkerOnline] = useState<boolean>(true);
   const [migrationWarning, setMigrationWarning] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -83,6 +85,12 @@ export default function QrWorkspace({ onParentRefresh }: Props) {
       }
 
       if (Array.isArray(accData.accounts)) setAccounts(accData.accounts);
+      if (accData.workerMode === "remote" || accData.workerMode === "local") {
+        setWorkerMode(accData.workerMode);
+      }
+      if (typeof accData.workerOnline === "boolean") {
+        setWorkerOnline(accData.workerOnline);
+      }
       if (Array.isArray(tplData.templates)) setTemplates(tplData.templates);
       if (Array.isArray(cData.contacts)) setContacts(cData.contacts);
       if (Array.isArray(grpData.groups)) setGroups(grpData.groups);
@@ -132,10 +140,25 @@ export default function QrWorkspace({ onParentRefresh }: Props) {
         <div>
           <strong>Unofficial WhatsApp QR Integration (Baileys)</strong> — This mode connects via WhatsApp Linked Devices instead of Meta Cloud API. It is unofficial, may break after WhatsApp protocol updates, and can lead to account restrictions if misused. Always message opted-in contacts only, respect <code>STOP</code> opt-outs, and use conservative pacing.
         </div>
-        <span className={`pill qrStatusPill ${connectedCount > 0 ? "connected" : "disconnected"}`}>
-          {connectedCount} QR account{connectedCount === 1 ? "" : "s"} connected
-        </span>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          {workerMode === "remote" && (
+            <span className={`pill qrStatusPill ${workerOnline ? "connected" : "connecting"}`}>
+              {workerOnline ? "Vercel Worker Online" : "Waiting for Vercel Worker"}
+            </span>
+          )}
+          <span className={`pill qrStatusPill ${connectedCount > 0 ? "connected" : "disconnected"}`}>
+            {connectedCount} QR account{connectedCount === 1 ? "" : "s"} connected
+          </span>
+        </div>
       </div>
+
+      {workerMode === "remote" && !workerOnline && (
+        <div className="qrInlineWarn" style={{ marginBottom: 18 }}>
+          <b>Vercel Daemon (`wa_worker`) is not reporting a heartbeat yet.</b> Ensure you have run{" "}
+          <code>supabase/qr_vercel_daemon_upgrade.sql</code> in Supabase SQL Editor and deployed to{" "}
+          <b>Production</b> on Vercel (Vercel Daemons run on Production deployments only).
+        </div>
+      )}
 
       {migrationWarning && (
         <div className="qrInlineError" style={{ marginBottom: 18 }}>

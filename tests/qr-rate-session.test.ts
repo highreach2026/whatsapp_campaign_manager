@@ -18,6 +18,10 @@ import {
   saveQrMediaFile,
   deleteQrMediaFile,
 } from "../lib/qr/sessionStore";
+import {
+  decryptSessionPayload,
+  encryptSessionPayload,
+} from "../lib/qr/supabaseAuthState";
 
 test("clampRateLimitSettings strictly enforces conservative floors and ceilings", () => {
   const aggressive = clampRateLimitSettings({
@@ -105,5 +109,25 @@ test("sessionStore isolates account directories and blocks path traversal", asyn
   } finally {
     process.env.WA_DATA_DIR = prev;
     await fs.rm(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("supabaseAuthState encrypts and decrypts Baileys payloads with AES-256-GCM and detects tampering", () => {
+  const prevKey = process.env.QR_SESSION_ENCRYPTION_KEY;
+  process.env.QR_SESSION_ENCRYPTION_KEY = "test-super-secret-key-for-unit-test";
+  try {
+    const sample = JSON.stringify({ noiseKey: "secret-abc", registrationId: 42 });
+    const encrypted = encryptSessionPayload(sample);
+    assert.ok(encrypted.startsWith("v1:"));
+    assert.equal(encrypted.includes("secret-abc"), false);
+    assert.equal(decryptSessionPayload(encrypted), sample);
+
+    // Tampering with ciphertext must fail GCM auth tag check
+    const parts = encrypted.split(":");
+    parts[3] = Buffer.from("tampered").toString("base64");
+    assert.throws(() => decryptSessionPayload(parts.join(":")));
+  } finally {
+    if (prevKey === undefined) delete process.env.QR_SESSION_ENCRYPTION_KEY;
+    else process.env.QR_SESSION_ENCRYPTION_KEY = prevKey;
   }
 });

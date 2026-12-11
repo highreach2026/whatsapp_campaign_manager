@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getBaileysManager } from "@/lib/qr/baileysManager";
 import { ensureQrRuntimeBootstrapped } from "@/lib/qr/bootstrap";
 import { formatDbError, recomputeQrCampaignStats, requireDb } from "@/lib/qr/dbHelpers";
+import { isRemoteWorkerMode } from "@/lib/qr/runtimeMode";
 import { getQrScheduler } from "@/lib/qr/scheduler";
 
 export const runtime = "nodejs";
@@ -43,7 +44,18 @@ export async function POST(
     }
 
     const nowIso = new Date().toISOString();
-    const manager = getBaileysManager();
+    const remote = isRemoteWorkerMode();
+    const manager = remote ? null : getBaileysManager();
+
+    async function checkAccountConnected(accountId: string | null): Promise<boolean> {
+      if (!accountId) return false;
+      if (!remote) return manager!.isAccountConnected(accountId);
+      const { data: acc } = await (db.from("whatsapp_accounts") as any)
+        .select("status")
+        .eq("id", accountId)
+        .maybeSingle();
+      return acc?.status === "connected";
+    }
 
     if (input.action === "pause") {
       if (!["scheduled", "running", "waiting_connection"].includes(campaign.status)) {
@@ -85,9 +97,7 @@ export async function POST(
         return NextResponse.json({ ok: true, status: "scheduled" });
       }
 
-      const connected = Boolean(
-        campaign.account_id && manager.isAccountConnected(campaign.account_id)
-      );
+      const connected = await checkAccountConnected(campaign.account_id);
       if (!connected) {
         return NextResponse.json(
           { error: "Cannot resume immediately while the WhatsApp account is disconnected. Reconnect the account first." },
@@ -104,7 +114,7 @@ export async function POST(
         })
         .eq("id", id);
 
-      getQrScheduler().triggerNow();
+      if (!remote) getQrScheduler().triggerNow();
       return NextResponse.json({ ok: true, status: "running" });
     }
 
@@ -187,9 +197,7 @@ export async function POST(
       .eq("campaign_id", id)
       .eq("status", "failed");
 
-    const connected = Boolean(
-      campaign.account_id && manager.isAccountConnected(campaign.account_id)
-    );
+    const connected = await checkAccountConnected(campaign.account_id);
     const nextStatus = connected ? "running" : "waiting_connection";
 
     await (db.from("qr_campaigns") as any)
@@ -204,7 +212,7 @@ export async function POST(
       .eq("id", id);
 
     await recomputeQrCampaignStats(id);
-    if (connected) {
+    if (connected && !remote) {
       getQrScheduler().triggerNow();
     }
 

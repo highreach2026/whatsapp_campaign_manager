@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getBaileysManager } from "@/lib/qr/baileysManager";
 import { formatDbError, requireDb } from "@/lib/qr/dbHelpers";
+import { isRemoteWorkerMode } from "@/lib/qr/runtimeMode";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,11 +34,13 @@ export async function GET(
     let accountStatus: string | null = null;
     if (campRes.data.account_id) {
       const { data: acc } = await (db.from("whatsapp_accounts") as any)
-        .select("label")
+        .select("label,status")
         .eq("id", campRes.data.account_id)
         .maybeSingle();
       accountLabel = acc?.label || null;
-      accountStatus = getBaileysManager().getRuntimeStatus(campRes.data.account_id);
+      accountStatus = isRemoteWorkerMode()
+        ? acc?.status || "disconnected"
+        : getBaileysManager().getRuntimeStatus(campRes.data.account_id);
     }
 
     return NextResponse.json(
