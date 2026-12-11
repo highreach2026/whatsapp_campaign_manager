@@ -110,6 +110,20 @@ test("BaileysManager handles QR emission, connection open, redaction, logout, an
     assert.equal(sent.messageId, "baileys_msg_1");
     assert.equal(sock1.sentMessages.length, 1);
 
+    // Send message with hidden Website CTA URL button via interactive nativeFlow
+    const sentCta = await manager.sendMessage(acc1, {
+      phone: "9876543210",
+      text: "Tap below to explore our services!",
+      ctaButton: { text: "Visit Website", url: "https://highreach.media" },
+    });
+    assert.equal(sentCta.messageId, "baileys_msg_2");
+    const ctaPayload = sock1.sentMessages[1].content;
+    assert.equal(ctaPayload.interactive.body, "Tap below to explore our services!");
+    assert.equal(ctaPayload.interactive.body.includes("https://"), false);
+    assert.deepEqual(ctaPayload.interactive.nativeFlow.buttons, [
+      { type: "cta_url", text: "Visit Website", url: "https://highreach.media" },
+    ]);
+
     // Unregistered WhatsApp recipient throws permanent QrSendError
     sock1.onWhatsAppResult = [{ exists: false, jid: "919999999999@s.whatsapp.net" }];
     await assert.rejects(

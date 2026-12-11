@@ -345,6 +345,11 @@ export default function QrCampaignsPanel({
                   </div>
                 )}
                 <div className="qrMiniPreviewText">{renderedPreview.rendered}</div>
+                {selectedTemplate.button_text && selectedTemplate.button_url && (
+                  <div className="qrWaCtaBtn" style={{ marginTop: 8 }}>
+                    ↗ {selectedTemplate.button_text}
+                  </div>
+                )}
               </div>
             )}
 

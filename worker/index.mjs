@@ -812,7 +812,51 @@ async function sendViaAccount(accountId, campaign, job) {
   }
 
   let content;
-  if (campaign.media_storage_key && campaign.media_type) {
+  const hasCtaButton = Boolean(campaign.button_text?.trim() && campaign.button_url?.trim());
+
+  if (hasCtaButton) {
+    let header;
+    if (campaign.media_storage_key && campaign.media_type) {
+      const { data: asset } = await db
+        .from("qr_media_assets")
+        .select("data_base64")
+        .eq("storage_key", campaign.media_storage_key)
+        .maybeSingle();
+      if (!asset?.data_base64) {
+        throw Object.assign(new Error("Template media attachment could not be found in database."), {
+          permanent: true,
+        });
+      }
+      const buffer = Buffer.from(asset.data_base64, "base64");
+      if (campaign.media_type === "image") {
+        header = { image: buffer };
+      } else if (campaign.media_type === "video") {
+        header = { video: buffer };
+      } else {
+        header = {
+          document: buffer,
+          mimetype: campaign.media_mime || "application/pdf",
+          fileName: campaign.media_filename || "attachment",
+        };
+      }
+    }
+
+    content = {
+      interactive: {
+        ...(header ? { header } : {}),
+        body: job.rendered_body,
+        nativeFlow: {
+          buttons: [
+            {
+              type: "cta_url",
+              text: campaign.button_text.trim(),
+              url: campaign.button_url.trim(),
+            },
+          ],
+        },
+      },
+    };
+  } else if (campaign.media_storage_key && campaign.media_type) {
     const { data: asset } = await db
       .from("qr_media_assets")
       .select("data_base64")

@@ -27,8 +27,10 @@ export default function QrTemplatesPanel({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [body, setBody] = useState(
-    "Hi {{name}} 👋\n\nWe have an exclusive update for {{company}}.\nCheck details here: https://highreach.media\n\nReply STOP to opt out."
+    "Hi {{name}} 👋\n\nWe have an exclusive update for {{company}}.\nTap the button below to view details.\n\nReply STOP to opt out."
   );
+  const [buttonText, setButtonText] = useState("Visit Website");
+  const [buttonUrl, setButtonUrl] = useState("https://highreach.media");
   const [mediaType, setMediaType] = useState<QrMediaType | null>(null);
   const [mediaKey, setMediaKey] = useState<string | null>(null);
   const [mediaFilename, setMediaFilename] = useState<string | null>(null);
@@ -73,6 +75,8 @@ export default function QrTemplatesPanel({
     setEditingId(null);
     setName("");
     setBody("");
+    setButtonText("");
+    setButtonUrl("");
     setMediaType(null);
     setMediaKey(null);
     setMediaFilename(null);
@@ -83,6 +87,8 @@ export default function QrTemplatesPanel({
     setEditingId(tpl.id);
     setName(tpl.name);
     setBody(tpl.body);
+    setButtonText(tpl.button_text || "");
+    setButtonUrl(tpl.button_url || "");
     setMediaType(tpl.media_type);
     setMediaKey(tpl.media_storage_key);
     setMediaFilename(tpl.media_filename);
@@ -125,6 +131,8 @@ export default function QrTemplatesPanel({
         media_storage_key: mediaKey,
         media_filename: mediaFilename,
         media_mime: mediaMime,
+        button_text: buttonText.trim() || null,
+        button_url: buttonUrl.trim() || null,
       };
       const url = editingId ? `/api/qr/templates/${editingId}` : "/api/qr/templates";
       const res = await fetch(url, {
@@ -261,6 +269,49 @@ export default function QrTemplatesPanel({
 
             <div className="qrMediaAttachBox">
               <div className="qrLabelRow">
+                <span>Optional Website CTA Button (Hides Raw URL)</span>
+                {(buttonText || buttonUrl) && (
+                  <button
+                    type="button"
+                    className="qrGhostBtn"
+                    onClick={() => {
+                      setButtonText("");
+                      setButtonUrl("");
+                    }}
+                  >
+                    Clear button
+                  </button>
+                )}
+              </div>
+              <div className="grid two">
+                <label>
+                  Button Label
+                  <input
+                    type="text"
+                    value={buttonText}
+                    onChange={(e) => setButtonText(e.target.value)}
+                    placeholder="e.g. Visit Website"
+                    maxLength={40}
+                  />
+                </label>
+                <label>
+                  Hidden Destination URL
+                  <input
+                    type="text"
+                    value={buttonUrl}
+                    onChange={(e) => setButtonUrl(e.target.value)}
+                    placeholder="https://highreach.media"
+                    maxLength={500}
+                  />
+                </label>
+              </div>
+              <small className="muted">
+                Sends a Baileys interactive <code>cta_url</code> button so the raw link is not shown in the message text. Note: WhatsApp restricts interactive buttons on some unofficial/iOS clients; for guaranteed delivery on all devices, use Official Meta Cloud API templates.
+              </small>
+            </div>
+
+            <div className="qrMediaAttachBox">
+              <div className="qrLabelRow">
                 <span>Optional Media Attachment (Image, Video, Document)</span>
                 {mediaKey && (
                   <button
@@ -363,6 +414,17 @@ export default function QrTemplatesPanel({
                   {previewResult.rendered || "Start typing to preview your message…"}
                 </div>
                 <div className="qrWaTimestamp">12:00 PM ✓</div>
+                {buttonText.trim() && buttonUrl.trim() && (
+                  <a
+                    href={buttonUrl.trim()}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="qrWaCtaBtn"
+                    title={buttonUrl.trim()}
+                  >
+                    ↗ {buttonText.trim()}
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -389,7 +451,10 @@ export default function QrTemplatesPanel({
               <div className="qrTemplateCard" key={tpl.id}>
                 <div className="qrTemplateCardTop">
                   <strong>{tpl.name}</strong>
-                  {tpl.media_type && <span className="pill">{tpl.media_type}</span>}
+                  <div style={{ display: "flex", gap: 6 }}>
+                    {tpl.button_text && <span className="pill">↗ {tpl.button_text}</span>}
+                    {tpl.media_type && <span className="pill">{tpl.media_type}</span>}
+                  </div>
                 </div>
                 <p className="qrTemplateSnippet">{tpl.body}</p>
                 <div className="qrTemplateVars">

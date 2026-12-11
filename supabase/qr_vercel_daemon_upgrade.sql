@@ -13,6 +13,14 @@ alter table public.whatsapp_accounts
   add column if not exists qr_data_url text,
   add column if not exists qr_generated_at timestamptz;
 
+alter table public.qr_templates
+  add column if not exists button_text text,
+  add column if not exists button_url text;
+
+alter table public.qr_campaigns
+  add column if not exists button_text text,
+  add column if not exists button_url text;
+
 create table if not exists public.whatsapp_session_state (
   account_id uuid not null references public.whatsapp_accounts(id) on delete cascade,
   key_id text not null,

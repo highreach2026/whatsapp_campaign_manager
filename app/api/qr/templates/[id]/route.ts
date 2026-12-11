@@ -13,6 +13,8 @@ const updateSchema = z.object({
   media_storage_key: z.string().trim().nullable().optional(),
   media_filename: z.string().trim().nullable().optional(),
   media_mime: z.string().trim().nullable().optional(),
+  button_text: z.string().trim().max(40).nullable().optional(),
+  button_url: z.string().trim().max(500).nullable().optional(),
 });
 
 export async function PATCH(
@@ -36,6 +38,24 @@ export async function PATCH(
     if (input.media_storage_key !== undefined) patch.media_storage_key = input.media_storage_key;
     if (input.media_filename !== undefined) patch.media_filename = input.media_filename;
     if (input.media_mime !== undefined) patch.media_mime = input.media_mime;
+    if (input.button_text !== undefined || input.button_url !== undefined) {
+      const buttonText = input.button_text?.trim() || null;
+      const buttonUrl = input.button_url?.trim() || null;
+      if (Boolean(buttonText) !== Boolean(buttonUrl)) {
+        return NextResponse.json(
+          { error: "Website button label and URL must both be provided together." },
+          { status: 400 }
+        );
+      }
+      if (buttonUrl && !/^https?:\/\/\S+$/i.test(buttonUrl)) {
+        return NextResponse.json(
+          { error: "Website button URL must start with http:// or https://." },
+          { status: 400 }
+        );
+      }
+      patch.button_text = buttonText;
+      patch.button_url = buttonUrl;
+    }
 
     const { data, error } = await (db.from("qr_templates") as any)
       .update(patch)

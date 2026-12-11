@@ -14,6 +14,8 @@ const templateSchema = z.object({
   media_storage_key: z.string().trim().nullable().optional(),
   media_filename: z.string().trim().nullable().optional(),
   media_mime: z.string().trim().nullable().optional(),
+  button_text: z.string().trim().max(40, "Button label must be 40 characters or fewer").nullable().optional(),
+  button_url: z.string().trim().max(500).nullable().optional(),
 });
 
 export async function GET() {
@@ -51,6 +53,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const buttonText = input.button_text?.trim() || null;
+    const buttonUrl = input.button_url?.trim() || null;
+    if (Boolean(buttonText) !== Boolean(buttonUrl)) {
+      return NextResponse.json(
+        { error: "Website button label and URL must both be provided together." },
+        { status: 400 }
+      );
+    }
+    if (buttonUrl && !/^https?:\/\/\S+$/i.test(buttonUrl)) {
+      return NextResponse.json(
+        { error: "Website button URL must start with http:// or https://." },
+        { status: 400 }
+      );
+    }
+
     const db = requireDb();
     const variables = extractTemplateVariables(input.body);
 
@@ -63,6 +80,8 @@ export async function POST(request: NextRequest) {
         media_storage_key: input.media_storage_key || null,
         media_filename: input.media_filename || null,
         media_mime: input.media_mime || null,
+        button_text: buttonText,
+        button_url: buttonUrl,
       })
       .select("*")
       .single();

@@ -50,6 +50,8 @@ export interface QrTemplate {
   media_storage_key: string | null;
   media_filename: string | null;
   media_mime: string | null;
+  button_text?: string | null;
+  button_url?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -93,6 +95,8 @@ export interface QrCampaign {
   media_storage_key: string | null;
   media_filename: string | null;
   media_mime: string | null;
+  button_text?: string | null;
+  button_url?: string | null;
   status: QrCampaignStatus;
   scheduled_at: string | null;
   pause_reason: string | null;

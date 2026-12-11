@@ -405,10 +405,19 @@ export class QrCampaignScheduler {
                 }
               : null;
 
+          const ctaButton =
+            campaign.button_text && campaign.button_url
+              ? {
+                  text: campaign.button_text,
+                  url: campaign.button_url,
+                }
+              : null;
+
           const result = await this.sender.sendMessage(accountId, {
             phone: job.phone,
             text: job.rendered_body,
             media,
+            ctaButton,
           });
 
           const sentIso = new Date(this.now()).toISOString();

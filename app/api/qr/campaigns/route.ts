@@ -300,6 +300,8 @@ export async function POST(request: NextRequest) {
         media_storage_key: template.media_storage_key || null,
         media_filename: template.media_filename || null,
         media_mime: template.media_mime || null,
+        button_text: template.button_text || null,
+        button_url: template.button_url || null,
         status: initialCampaignStatus,
         scheduled_at: isScheduledForFuture ? input.scheduledAt : null,
         delay_min_ms: clampedLimits.min_delay_ms,

@@ -64,6 +64,10 @@ export interface QrSendPayload {
     filename?: string | null;
     mimeType?: string | null;
   } | null;
+  ctaButton?: {
+    text: string;
+    url: string;
+  } | null;
 }
 
 export interface QrSendResult {
@@ -667,7 +671,41 @@ export class BaileysManager {
     }
 
     let content: any;
-    if (payload.media?.storageKey && payload.media?.type) {
+    const hasCtaButton = Boolean(payload.ctaButton?.text?.trim() && payload.ctaButton?.url?.trim());
+
+    if (hasCtaButton) {
+      let header: Record<string, any> | undefined;
+      if (payload.media?.storageKey && payload.media?.type) {
+        const buffer = await readQrMediaBuffer(payload.media.storageKey);
+        if (payload.media.type === "image") {
+          header = { image: buffer };
+        } else if (payload.media.type === "video") {
+          header = { video: buffer };
+        } else {
+          header = {
+            document: buffer,
+            mimetype: payload.media.mimeType || "application/pdf",
+            fileName: payload.media.filename || "attachment",
+          };
+        }
+      }
+
+      content = {
+        interactive: {
+          ...(header ? { header } : {}),
+          body: payload.text,
+          nativeFlow: {
+            buttons: [
+              {
+                type: "cta_url",
+                text: payload.ctaButton!.text.trim(),
+                url: payload.ctaButton!.url.trim(),
+              },
+            ],
+          },
+        },
+      };
+    } else if (payload.media?.storageKey && payload.media?.type) {
       const buffer = await readQrMediaBuffer(payload.media.storageKey);
       if (payload.media.type === "image") {
         content = {

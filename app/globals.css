@@ -1781,3 +1781,22 @@ input[type="number"] {
     flex-direction: column;
   }
 }
+
+/* WhatsApp CTA URL Button Preview */
+.qrWaCtaBtn {
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  gap:             6px;
+  margin-top:      8px;
+  padding:         9px 10px 6px;
+  border-top:      1px solid rgba(17, 27, 33, 0.12);
+  color:           #027eb5;
+  font-size:       13.5px;
+  text-decoration: none;
+  cursor:          pointer;
+}
+
+.qrWaCtaBtn:hover {
+  text-decoration: underline;
+}
