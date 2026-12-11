@@ -11,7 +11,7 @@ export async function GET() {
 
   const { data, error } = await db
     .from("contacts")
-    .select("id,phone,name,company,city,opt_in,opt_in_source,opt_in_at,opted_out_at,created_at")
+    .select("id,phone,name,company,city,tags,custom_fields,opt_in,opt_in_source,opt_in_at,opted_out_at,created_at")
     .order("created_at", { ascending: false })
     .limit(500);
 

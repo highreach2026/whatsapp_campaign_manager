@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Chatbot from "./Chatbot";
+import QrWorkspace from "@/components/qr/QrWorkspace";
 
 type Contact = {
   id: string;
@@ -23,6 +24,7 @@ type MessageLog = {
 };
 
 export default function Home() {
+  const [mode, setMode] = useState<"meta" | "qr">("meta");
   const [health, setHealth] = useState<any>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [messages, setMessages] = useState<MessageLog[]>([]);
@@ -175,8 +177,33 @@ export default function Home() {
           <div className="eyebrow">HIGH REACH</div>
           <h1>WhatsApp Campaign Manager</h1>
         </div>
+        <div className="modeSwitcher" role="tablist" aria-label="WhatsApp Connection Mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "meta"}
+            className={mode === "meta" ? "modeBtn active" : "modeBtn"}
+            onClick={() => setMode("meta")}
+          >
+            Meta Cloud API (Official)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "qr"}
+            className={mode === "qr" ? "modeBtn active" : "modeBtn"}
+            onClick={() => setMode("qr")}
+          >
+            WhatsApp QR (Baileys)
+          </button>
+        </div>
         <div className={`status ${health?.ok ? "ok" : "warn"}`}>{health?.ok ? "Connected" : "Setup required"}</div>
       </header>
+
+      {mode === "qr" ? (
+        <QrWorkspace onParentRefresh={refresh} />
+      ) : (
+        <>
 
       <section className="hero">
         <div>
@@ -282,8 +309,10 @@ export default function Home() {
             </tbody></table>
         </div>
       </section>
+        </>
+      )}
 
-      <footer>High Reach • Official WhatsApp Business Platform workflow • Reply STOP = automatic opt-out</footer>
+      <footer>High Reach • Official WhatsApp Business Platform + Unofficial Baileys QR Mode • Reply STOP = automatic opt-out</footer>
 
       {/* ── HighReach Service Chatbot ── */}
       <Chatbot />

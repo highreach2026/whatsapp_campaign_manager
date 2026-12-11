@@ -8,6 +8,13 @@ const nextConfig: NextConfig = {
   output: isGitHubPages ? "export" : undefined,
   basePath: isGitHubPages ? repositoryName : "",
   assetPrefix: isGitHubPages ? repositoryName : "",
+  serverExternalPackages: [
+    "@whiskeysockets/baileys",
+    "@hapi/boom",
+    "pino",
+    "qrcode",
+    "exceljs",
+  ],
   eslint: {
     ignoreDuringBuilds: true,
   },

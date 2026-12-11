@@ -28,6 +28,11 @@ yarn-error.log*
 contacts.csv
 contacts - *.csv
 
+# Isolated Baileys WhatsApp sessions & QR media (NEVER commit session credentials)
+.data/
+wa-sessions/
+
+
 # System & IDE files
 .DS_Store
 Thumbs.db

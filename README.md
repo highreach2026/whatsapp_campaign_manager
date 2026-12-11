@@ -1,22 +1,24 @@
 # High Reach WhatsApp Campaign Manager
 
-A High Reach-branded starter application for **official WhatsApp Business Platform / Cloud API** campaigns to **opted-in contacts**.
+A High Reach-branded application supporting two strictly separated WhatsApp messaging modes for **opted-in contacts**:
+
+1. **Official Meta Cloud API Mode** — Official WhatsApp Business Platform / Cloud API with Meta-approved templates and HMAC-verified webhooks.
+2. **Unofficial WhatsApp QR Mode (Baileys)** — Multi-account Linked Devices QR connectivity, internal CRM template builder, CSV/Excel (`.xlsx`) bulk messaging with contact groups, conservative rate limits, and a durable background scheduler.
+
+> **Disclaimer (QR Mode):** Baileys is an **unofficial** WhatsApp Web integration. It is not endorsed by Meta, may stop working when WhatsApp updates its protocol, and can lead to account warnings or restrictions if misused. See [`docs/QR_BAILEYS_SETUP.md`](docs/QR_BAILEYS_SETUP.md) before enabling QR Mode.
 
 ## What it includes
 
-- High Reach branded web dashboard
-- CSV contact import
+- High Reach branded web dashboard with mode switcher (**Meta Cloud API** vs **WhatsApp QR**)
+- CSV & Excel (`.xlsx`) contact import + Contact Groups management
 - Mandatory opt-in confirmation and per-row `opt_in=yes` requirement
 - Phone normalization for Indian 10-digit numbers
-- Image / video / PDF upload to WhatsApp media endpoint
-- Approved marketing-template sending
-- Positional template personalization from contact fields
-- Sent / delivered / read / failed logging
-- WhatsApp webhook verification
-- Automatic opt-out on STOP / UNSUBSCRIBE / CANCEL / OPT OUT / REMOVE
+- **Official Meta Mode**: image/video/PDF media uploads, approved template sending, dynamic URL button parameters, webhook delivery/read/failed tracking
+- **QR Mode (Baileys)**: multi-account QR pairing & isolated server sessions, logout/reconnect, reusable CRM template builder with live WhatsApp preview & media attachments, durable scheduled campaigns (pause/resume/cancel/reschedule/retry/restart recovery), verified receipt tracking, and bounded conservative rate limits
+- Automatic opt-out on STOP / UNSUBSCRIBE / CANCEL / OPT OUT / REMOVE (both modes)
 - Basic-auth dashboard protection
-- Supabase database schema
-- A safe default send-action cap
+- Supabase database schema (`supabase/schema.sql` + additive `supabase/qr_baileys_upgrade.sql`)
+- Safe conservative send caps and rate limiting
 
 ## What it intentionally does not include
 
@@ -31,18 +33,19 @@ Those patterns are not a safe foundation for High Reach and can violate WhatsApp
 
 ## Quick start
 
-1. Read `docs/META_SETUP.md` completely.
-2. Create Supabase and run `supabase/schema.sql`.
-3. Copy `.env.example` to `.env.local` and fill in all values.
-4. Install and launch:
+1. Read `docs/META_SETUP.md` (for Official Meta API) and/or `docs/QR_BAILEYS_SETUP.md` (for Unofficial QR Mode).
+2. Create Supabase and run `supabase/schema.sql`, then run `supabase/qr_baileys_upgrade.sql` for QR Mode, templates, groups, and scheduling.
+3. Copy `.env.example` to `.env.local` and fill in your values.
+4. Install, verify, and launch on a persistent Node.js runtime (`>= 20.9.0`):
 
 ```bash
 npm install
+npm test
 npm run dev
 ```
 
 5. Open `http://localhost:3000`.
-6. Create and approve the Meta marketing template described in `docs/TEMPLATE_COPY.md`.
+6. Use **Meta Cloud API (Official)** with your approved Meta template, or switch to **WhatsApp QR (Baileys)** to pair a phone via Linked Devices.
 7. Test with your own opted-in number before any real campaign.
 
 ## CSV format

@@ -1054,3 +1054,730 @@ footer {
 }
 
 
+
+/* ============================================
+   Mode Switcher & WhatsApp QR (Baileys) Workspace
+   ============================================ */
+.modeSwitcher {
+  margin-left:   auto;
+  display:       inline-flex;
+  gap:           4px;
+  padding:       4px;
+  border-radius: 999px;
+  background:    rgba(255, 255, 255, 0.1);
+  border:        1px solid rgba(255, 255, 255, 0.16);
+}
+
+.modeBtn {
+  background:    transparent;
+  color:         rgba(255, 255, 255, 0.78);
+  border-radius: 999px;
+  padding:       8px 14px;
+  font-size:     12px;
+  transition:    background 0.18s ease, color 0.18s ease;
+}
+
+.modeBtn:hover {
+  color:      #fff;
+  background: rgba(255, 255, 255, 0.12);
+  filter:     none;
+}
+
+.modeBtn.active {
+  background: var(--blue);
+  color:      #fff;
+}
+
+.topbar .modeSwitcher + .status {
+  margin-left: 8px;
+}
+
+.qrWorkspace {
+  margin-top: 20px;
+}
+
+.qrDisclaimerBanner {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  gap:             16px;
+  flex-wrap:       wrap;
+  background:      #fff8e6;
+  border:          1px solid #f4d68c;
+  color:           #5f4200;
+  border-radius:   18px;
+  padding:         14px 18px;
+  margin-bottom:   18px;
+  font-size:       13px;
+  line-height:     1.5;
+}
+
+.qrSubNav {
+  display:       flex;
+  gap:           8px;
+  flex-wrap:     wrap;
+  margin-bottom: 18px;
+}
+
+.qrSubTab {
+  background:    #fff;
+  color:         var(--ink);
+  border:        1px solid var(--line);
+  border-radius: 999px;
+  padding:       10px 16px;
+  font-size:     13px;
+}
+
+.qrSubTab.active {
+  background:   #000;
+  color:        #fff;
+  border-color: #000;
+}
+
+.qrStackLg {
+  display:        flex;
+  flex-direction: column;
+  gap:            18px;
+}
+
+.qrSmall {
+  font-size: 12px;
+}
+
+.qrSmallLabel {
+  display:        block;
+  font-size:      11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color:          var(--muted);
+  margin-bottom:  8px;
+}
+
+.qrInlineForm {
+  display:    flex;
+  gap:        10px;
+  margin-top: 14px;
+  max-width:  620px;
+}
+
+.qrInlineForm input {
+  flex: 1;
+}
+
+.qrAccountGrid {
+  display:               grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap:                   18px;
+}
+
+.qrAccountCard {
+  display:        flex;
+  flex-direction: column;
+  gap:            14px;
+}
+
+.qrAccountHeader {
+  display:         flex;
+  align-items:     flex-start;
+  justify-content: space-between;
+  gap:             12px;
+}
+
+.qrAccountHeader h4 {
+  margin:    0 0 4px;
+  font-size: 18px;
+}
+
+.qrStatusPill.connected {
+  background: #dcf7e7;
+  color:      #13723a;
+}
+
+.qrStatusPill.connecting {
+  background: #fef3c7;
+  color:      #92400e;
+}
+
+.qrStatusPill.disconnected {
+  background: #edf0f4;
+  color:      #475467;
+}
+
+.qrMetaList {
+  display:               grid;
+  grid-template-columns: 1fr 1fr;
+  gap:                   10px;
+}
+
+.qrMetaList > div {
+  background:     var(--soft);
+  border-radius:  12px;
+  padding:        10px 12px;
+  display:        flex;
+  flex-direction: column;
+  gap:            3px;
+}
+
+.qrMetaList span {
+  font-size:      10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color:          var(--muted);
+}
+
+.qrMetaList b {
+  font-size: 12.5px;
+}
+
+.qrCodeBox {
+  display:       flex;
+  gap:           16px;
+  align-items:   center;
+  flex-wrap:     wrap;
+  background:    #f6f9ff;
+  border:        1px dashed #b9d2ff;
+  border-radius: 16px;
+  padding:       16px;
+}
+
+.qrCodeImg {
+  width:         190px;
+  height:        190px;
+  border-radius: 12px;
+  background:    #fff;
+  padding:       6px;
+  border:        1px solid var(--line);
+}
+
+.qrScanHelp {
+  flex:      1;
+  min-width: 180px;
+  font-size: 13px;
+}
+
+.qrScanHelp ol {
+  margin:       8px 0;
+  padding-left: 18px;
+  line-height:  1.6;
+}
+
+.qrWaitingQr {
+  font-size: 13px;
+  padding:   10px 0;
+}
+
+.qrBtnRow {
+  display:   flex;
+  flex-wrap: wrap;
+  gap:       8px;
+  margin-top: auto;
+}
+
+.qrBtnRowCompact {
+  display:   flex;
+  flex-wrap: wrap;
+  gap:       6px;
+}
+
+.qrBtnRowCompact button {
+  padding:   7px 10px;
+  font-size: 12px;
+}
+
+.qrDangerSoft {
+  background: #ffe6e3;
+  color:      #a52f20;
+}
+
+.qrGhostBtn {
+  background: #f3f4f6;
+  color:      #344054;
+}
+
+.qrInlineError {
+  background:    #fff1f0;
+  border:        1px solid #fecaca;
+  color:         #991b1b;
+  border-radius: 12px;
+  padding:       10px 13px;
+  font-size:     12.5px;
+  line-height:   1.45;
+}
+
+.qrInlineWarn {
+  background:    #fffbeb;
+  border:        1px solid #fde68a;
+  color:         #92400e;
+  border-radius: 12px;
+  padding:       10px 13px;
+  font-size:     12.5px;
+  line-height:   1.45;
+}
+
+.qrTextWarn {
+  color: #b45309;
+}
+
+/* Template Builder & WhatsApp Preview */
+.qrSplitEditor {
+  grid-template-columns: 1.15fr 0.85fr;
+  align-items:           start;
+}
+
+.qrLabelRow {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  gap:             10px;
+  flex-wrap:       wrap;
+  font-size:       13px;
+  margin-bottom:   8px;
+}
+
+.qrChipGroup {
+  display:     flex;
+  flex-wrap:   wrap;
+  gap:         6px;
+  align-items: center;
+}
+
+.qrChipBtn {
+  background:    #eef3ff;
+  color:         #16478e;
+  padding:       6px 10px;
+  border-radius: 999px;
+  font-size:     12px;
+}
+
+.qrCustomVarBox {
+  display:     inline-flex;
+  gap:         4px;
+  align-items: center;
+}
+
+.qrCustomVarBox input {
+  width:         120px;
+  padding:       6px 9px;
+  font-size:     12px;
+  border-radius: 10px;
+  border:        1px solid #dfe3ea;
+}
+
+.qrCustomVarBox button {
+  padding:       6px 10px;
+  font-size:     12px;
+  border-radius: 10px;
+}
+
+.qrEmojiBar {
+  display:   flex;
+  flex-wrap: wrap;
+  gap:       4px;
+  margin-top: 8px;
+}
+
+.qrEmojiBtn {
+  background:    #f6f8fb;
+  color:         #000;
+  border:        1px solid var(--line);
+  border-radius: 10px;
+  padding:       6px 9px;
+  font-size:     15px;
+}
+
+.qrTextarea,
+.qrSelect,
+.qrSelectCompact,
+.qrDatetimeInput,
+input[type="number"] {
+  border:        1px solid #dfe3ea;
+  background:    #fbfcfe;
+  border-radius: 13px;
+  padding:       11px 13px;
+  font:          inherit;
+  width:         100%;
+}
+
+.qrSelectCompact {
+  width:     auto;
+  max-width: 240px;
+  padding:   8px 10px;
+  font-size: 12.5px;
+}
+
+.qrTextarea {
+  resize:      vertical;
+  line-height: 1.55;
+}
+
+.qrMediaAttachBox {
+  background:    var(--soft);
+  border:        1px solid var(--line);
+  border-radius: 14px;
+  padding:       14px;
+  display:       flex;
+  flex-direction: column;
+  gap:           8px;
+}
+
+.qrAttachedBadge {
+  display:       inline-flex;
+  align-items:   center;
+  gap:           8px;
+  background:    #eef3ff;
+  color:         #16478e;
+  border-radius: 10px;
+  padding:       6px 10px;
+  font-size:     12px;
+  width:         fit-content;
+}
+
+.qrWaPhoneFrame {
+  border-radius: 20px;
+  overflow:      hidden;
+  border:        1px solid #d5dde7;
+  background:    #efeae2;
+}
+
+.qrWaHeader {
+  display:     flex;
+  align-items: center;
+  gap:         10px;
+  background:  #075e54;
+  color:       #fff;
+  padding:     12px 16px;
+}
+
+.qrWaAvatar {
+  width:         34px;
+  height:        34px;
+  border-radius: 50%;
+  background:    #128c7e;
+  display:       grid;
+  place-items:   center;
+  font-size:     12px;
+}
+
+.qrWaHeader div {
+  display:        flex;
+  flex-direction: column;
+}
+
+.qrWaHeader span {
+  font-size: 11px;
+  opacity:   0.8;
+}
+
+.qrWaCanvas {
+  padding:    18px;
+  min-height: 220px;
+  display:    flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+
+.qrWaBubble {
+  max-width:     88%;
+  background:    #d9fdd3;
+  color:         #111b21;
+  border-radius: 14px 14px 4px 14px;
+  padding:       10px 12px 6px;
+  box-shadow:    0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.qrWaMediaPreview {
+  width:         100%;
+  max-height:    200px;
+  object-fit:    cover;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  display:       block;
+}
+
+.qrWaDocPreview {
+  display:       flex;
+  align-items:   center;
+  gap:           10px;
+  background:    rgba(0, 0, 0, 0.06);
+  border-radius: 10px;
+  padding:       8px 10px;
+  margin-bottom: 8px;
+}
+
+.qrWaDocPreview div {
+  display:        flex;
+  flex-direction: column;
+  font-size:      12px;
+}
+
+.qrWaBodyText {
+  white-space: pre-wrap;
+  word-break:  break-word;
+  font-size:   13.5px;
+  line-height: 1.5;
+}
+
+.qrWaTimestamp {
+  text-align: right;
+  font-size:  10px;
+  color:      #667781;
+  margin-top: 4px;
+}
+
+.qrTemplateCards {
+  display:               grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap:                   14px;
+}
+
+.qrTemplateCard {
+  border:         1px solid var(--line);
+  border-radius:  16px;
+  padding:        16px;
+  background:     var(--soft);
+  display:        flex;
+  flex-direction: column;
+  gap:            10px;
+}
+
+.qrTemplateCardTop {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  gap:             8px;
+}
+
+.qrTemplateSnippet {
+  margin:      0;
+  font-size:   13px;
+  color:       #344054;
+  white-space: pre-wrap;
+  display:     -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow:    hidden;
+}
+
+.qrTemplateVars {
+  display:   flex;
+  flex-wrap: wrap;
+  gap:       6px;
+}
+
+/* Contacts, Groups, Campaigns & KPIs */
+.qrGroupList {
+  margin-top:     16px;
+  border-top:     1px solid var(--line);
+  padding-top:    12px;
+  display:        flex;
+  flex-direction: column;
+  gap:            10px;
+}
+
+.qrGroupRow {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  gap:             10px;
+  background:      var(--soft);
+  border-radius:   12px;
+  padding:         10px 12px;
+}
+
+.qrToolbar {
+  display:     flex;
+  align-items: center;
+  gap:         10px;
+  flex-wrap:   wrap;
+}
+
+.qrSearchInput {
+  width:         240px !important;
+  padding:       9px 12px !important;
+  font-size:     13px !important;
+  border:        1px solid #dfe3ea;
+  border-radius: 12px;
+}
+
+.qrInlineCheck {
+  display:        inline-flex;
+  flex-direction: row;
+  align-items:    center;
+  gap:            6px;
+  font-size:      13px;
+  cursor:         pointer;
+}
+
+.qrGroupAssignBar {
+  display:       flex;
+  align-items:   center;
+  gap:           10px;
+  flex-wrap:     wrap;
+  background:    var(--soft);
+  border-radius: 14px;
+  padding:       10px 14px;
+  margin-bottom: 14px;
+  font-size:     13px;
+}
+
+.qrGroupPickGrid {
+  display:               grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap:                   8px;
+}
+
+.qrGroupPickCard {
+  display:       flex;
+  flex-direction: row;
+  align-items:   center;
+  gap:           10px;
+  border:        1px solid var(--line);
+  border-radius: 12px;
+  padding:       10px 12px;
+  background:    var(--soft);
+  cursor:        pointer;
+}
+
+.qrGroupPickCard div {
+  display:        flex;
+  flex-direction: column;
+  gap:            2px;
+}
+
+.qrMiniPreview {
+  background:    #f4fbf3;
+  border:        1px solid #cde9c8;
+  border-radius: 14px;
+  padding:       12px;
+}
+
+.qrMiniPreviewText {
+  white-space: pre-wrap;
+  font-size:   13px;
+  line-height: 1.45;
+  color:       #163218;
+}
+
+.qrScheduleToggle {
+  display:               grid;
+  grid-template-columns: 1fr 1fr;
+  gap:                   8px;
+}
+
+.qrKpiGrid {
+  display:               grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap:                   14px;
+}
+
+.qrQueueCards {
+  display:        flex;
+  flex-direction: column;
+  gap:            14px;
+}
+
+.qrQueueCard {
+  border:         1px solid var(--line);
+  border-radius:  18px;
+  padding:        16px;
+  background:     var(--soft);
+  display:        flex;
+  flex-direction: column;
+  gap:            12px;
+}
+
+.qrQueueCardTop {
+  display:         flex;
+  justify-content: space-between;
+  align-items:     flex-start;
+  gap:             12px;
+}
+
+.qrProgressWrap {
+  display:        flex;
+  flex-direction: column;
+  gap:            6px;
+}
+
+.qrProgressBar {
+  width:         100%;
+  height:        8px;
+  border-radius: 999px;
+  background:    #e3e8f0;
+  overflow:      hidden;
+}
+
+.qrProgressFill {
+  height:        100%;
+  background:    linear-gradient(90deg, var(--blue), var(--teal));
+  border-radius: 999px;
+  transition:    width 0.3s ease;
+}
+
+.qrRescheduleRow {
+  display:     flex;
+  align-items: center;
+  gap:         8px;
+  flex-wrap:   wrap;
+}
+
+.qrRescheduleRow .qrDatetimeInput {
+  width: auto;
+}
+
+.qrCampStatus.running {
+  background: #e3f1ff;
+  color:      #1465a8;
+}
+
+.qrCampStatus.scheduled {
+  background: #f3e8ff;
+  color:      #6b21a8;
+}
+
+.qrCampStatus.paused,
+.qrCampStatus.waiting_connection {
+  background: #fef3c7;
+  color:      #92400e;
+}
+
+.qrCampStatus.completed {
+  background: #dcf7e7;
+  color:      #13723a;
+}
+
+.qrCampStatus.completed_with_errors {
+  background: #ffedd5;
+  color:      #9a3412;
+}
+
+.qrCampStatus.failed,
+.qrCampStatus.cancelled {
+  background: #ffe6e3;
+  color:      #a52f20;
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    flex-wrap: wrap;
+  }
+
+  .modeSwitcher {
+    margin-left: 0;
+    width:       100%;
+    justify-content: center;
+  }
+
+  .qrSplitEditor,
+  .qrKpiGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .qrAccountGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .qrInlineForm {
+    flex-direction: column;
+  }
+}

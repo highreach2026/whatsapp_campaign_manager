@@ -26,6 +26,9 @@ jobs:
       - name: Run TypeScript typecheck
         run: npm run lint
 
+      - name: Run automated tests
+        run: npm test
+
       - name: Build Next.js
         run: npm run build
         env:

@@ -34,6 +34,7 @@ jobs:
         run: |
           mv app/api ../whatsapp_campaign_manager_api_disabled
           mv middleware.ts ../whatsapp_campaign_manager_middleware_disabled.ts
+          if [ -f instrumentation.ts ]; then mv instrumentation.ts ../whatsapp_campaign_manager_instrumentation_disabled.ts; fi
           npm run build
         env:
           GITHUB_PAGES: "true"
