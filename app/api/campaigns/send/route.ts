@@ -41,13 +41,16 @@ export async function POST(request: NextRequest) {
     if (!db) {
       return NextResponse.json({ error: "Supabase database connection is not configured. Please fill SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local." }, { status: 400 });
     }
-    const { data: contacts, error: contactsError } = await db
-      .from("contacts")
-      .select("id,phone,name,company,city,custom_fields,opt_in,opted_out_at")
-      .in("id", input.contactIds);
+    const contacts: any[] = [];
+    for (let i = 0; i < input.contactIds.length; i += 100) {
+      const { data: chunkData, error: contactsError } = await db
+        .from("contacts")
+        .select("id,phone,name,company,city,custom_fields,opt_in,opted_out_at")
+        .in("id", input.contactIds.slice(i, i + 100));
 
-
-    if (contactsError) throw new Error(contactsError.message);
+      if (contactsError) throw new Error(contactsError.message);
+      if (Array.isArray(chunkData)) contacts.push(...chunkData);
+    }
 
     // Hard compliance gate: never send a campaign to non-opted-in or opted-out contacts.
     const eligible: any[] = ((contacts as any[]) || []).filter((c) => c.opt_in === true && !c.opted_out_at);

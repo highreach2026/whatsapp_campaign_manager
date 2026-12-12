@@ -195,11 +195,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { data: rawContacts, error: cErr } = await (db.from("contacts") as any)
-      .select("id,phone,name,company,city,custom_fields,opt_in,opted_out_at")
-      .in("id", Array.from(mergedContactIds));
-
-    if (cErr) throw new Error(cErr.message);
+    // Chunk .in("id", ...) into 100-UUID batches so PostgREST/Warp URL headers never overflow.
+    const allIds = Array.from(mergedContactIds);
+    const rawContacts: any[] = [];
+    for (let i = 0; i < allIds.length; i += 100) {
+      const idChunk = allIds.slice(i, i + 100);
+      const { data: chunkData, error: cErr } = await (db.from("contacts") as any)
+        .select("id,phone,name,company,city,custom_fields,opt_in,opted_out_at")
+        .in("id", idChunk);
+      if (cErr) throw new Error(cErr.message);
+      if (Array.isArray(chunkData)) rawContacts.push(...chunkData);
+    }
 
     // Hard compliance gate + strict phone deduplication (prevents duplicate sends).
     const dedupedEligible: any[] = [];
@@ -358,14 +364,19 @@ export async function POST(request: NextRequest) {
       campaign_id: campaign.id,
     }));
 
-    const { error: jobsErr } = await (db.from("qr_campaign_jobs") as any).upsert(jobRows, {
-      onConflict: "campaign_id,phone",
-      ignoreDuplicates: true,
-    });
+    for (let i = 0; i < jobRows.length; i += 250) {
+      const { error: jobsErr } = await (db.from("qr_campaign_jobs") as any).upsert(
+        jobRows.slice(i, i + 250),
+        {
+          onConflict: "campaign_id,phone",
+          ignoreDuplicates: true,
+        }
+      );
 
-    if (jobsErr) {
-      await (db.from("qr_campaigns") as any).delete().eq("id", campaign.id);
-      throw new Error(jobsErr.message);
+      if (jobsErr) {
+        await (db.from("qr_campaigns") as any).delete().eq("id", campaign.id);
+        throw new Error(jobsErr.message);
+      }
     }
 
     await recomputeQrCampaignStats(campaign.id);

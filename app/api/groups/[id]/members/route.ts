@@ -51,14 +51,16 @@ export async function DELETE(
     const input = membersSchema.parse(await request.json());
     const db = requireDb();
 
-    const { error } = await (db.from("contact_group_members") as any)
-      .delete()
-      .eq("group_id", id)
-      .in("contact_id", input.contactIds);
+    for (let i = 0; i < input.contactIds.length; i += 100) {
+      const { error } = await (db.from("contact_group_members") as any)
+        .delete()
+        .eq("group_id", id)
+        .in("contact_id", input.contactIds.slice(i, i + 100));
 
-    if (error) {
-      const formatted = formatDbError(error);
-      return NextResponse.json({ error: formatted.message }, { status: formatted.status });
+      if (error) {
+        const formatted = formatDbError(error);
+        return NextResponse.json({ error: formatted.message }, { status: formatted.status });
+      }
     }
 
     return NextResponse.json({ ok: true, removed: input.contactIds.length });
