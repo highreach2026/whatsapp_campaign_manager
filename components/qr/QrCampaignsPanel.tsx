@@ -524,7 +524,7 @@ export default function QrCampaignsPanel({
               >
                 <span>
                   Selected <b>{deduplicatedEligibleCount}</b> recipients, which exceeds your current batch limit of{" "}
-                  <b>{settings.max_campaign_batch}</b>. Trim your selection or raise the limit (up to 200) in{" "}
+                  <b>{settings.max_campaign_batch}</b>. Trim your selection or raise the limit (up to 1,000) in{" "}
                   <b>Rate Limits</b>.
                 </span>
                 <button type="button" className="secondary" onClick={trimToBatchLimit}>

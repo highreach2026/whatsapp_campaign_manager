@@ -110,12 +110,12 @@ export default function QrSettingsPanel({ settings, onRefresh, onNotice }: Props
             <input
               type="number"
               min={1}
-              max={200}
+              max={1000}
               value={form.max_campaign_batch}
               onChange={(e) => setForm({ ...form, max_campaign_batch: Number(e.target.value) })}
               required
             />
-            <small className="muted">Hard ceiling: 200 recipients per campaign</small>
+            <small className="muted">Hard ceiling: 1,000 recipients per campaign (still paced by hourly/minute &amp; batch-break limits)</small>
           </label>
 
           <label>
