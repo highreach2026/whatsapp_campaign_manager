@@ -13,7 +13,7 @@ export async function GET() {
     .from("contacts")
     .select("id,phone,name,company,city,tags,custom_fields,opt_in,opt_in_source,opt_in_at,opted_out_at,created_at")
     .order("created_at", { ascending: false })
-    .limit(500);
+    .limit(1000);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
