@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { QrSendError } from "../lib/qr/baileysManager";
-import { AccountRateLimiter } from "../lib/qr/rateLimiter";
+import { AccountRateLimiter, clampBatchBreakSettings } from "../lib/qr/rateLimiter";
 import {
   QrCampaignScheduler,
   type SchedulerSender,
@@ -313,4 +313,82 @@ test("Scheduler recovers crashed jobs safely without duplicates, skips mid-campa
   assert.equal(store.campaigns[0].sent_count, 3);
   assert.equal(store.campaigns[0].failed_count, 1);
   assert.equal(store.campaigns[0].skipped_count, 1);
+});
+
+test("Scheduler triggers automated random batch break after N sends and resumes automatically", async () => {
+  // Verify clamping helper first
+  const disabled = clampBatchBreakSettings({ batch_break_every: 0, batch_break_min_sec: 120, batch_break_max_sec: 300 });
+  assert.equal(disabled.batch_break_every, null);
+  const clamped = clampBatchBreakSettings({ batch_break_every: 30, batch_break_min_sec: 10, batch_break_max_sec: 9999 });
+  assert.equal(clamped.batch_break_every, 30);
+  assert.equal(clamped.batch_break_min_sec, 30);
+  assert.equal(clamped.batch_break_max_sec, 3600);
+
+  const store = new InMemorySchedulerStore();
+  let nowMs = 5_000_000;
+  let sendSeq = 0;
+
+  const sender: SchedulerSender = {
+    isAccountConnected: () => true,
+    sendMessage: async (_accountId, payload) => ({
+      messageId: `break_msg_${++sendSeq}`,
+      jid: `${payload.phone}@s.whatsapp.net`,
+    }),
+  };
+
+  store.eligiblePhones.add("919800000101");
+  store.eligiblePhones.add("919800000102");
+  store.eligiblePhones.add("919800000103");
+
+  store.campaigns.push(
+    makeCampaign({
+      id: "camp-break",
+      status: "running",
+      total_count: 3,
+      pending_count: 3,
+      batch_break_every: 2,
+      batch_break_min_sec: 120,
+      batch_break_max_sec: 180,
+    })
+  );
+  store.jobs.push(
+    makeJob({ id: "jb1", campaign_id: "camp-break", phone: "919800000101" }),
+    makeJob({ id: "jb2", campaign_id: "camp-break", phone: "919800000102" }),
+    makeJob({ id: "jb3", campaign_id: "camp-break", phone: "919800000103" })
+  );
+
+  const scheduler = new QrCampaignScheduler({
+    store,
+    sender,
+    rateLimiter: new AccountRateLimiter(),
+    now: () => nowMs,
+    rng: () => 0.5, // midpoint of 120s..180s = 150s
+  });
+
+  // Send #1 -> no break yet
+  await scheduler.runTick();
+  assert.equal(store.jobs[0].status, "sent");
+  assert.equal(store.campaigns[0].cooldown_until ?? null, null);
+
+  // Send #2 -> hits batch_break_every=2 with 1 pending remaining -> triggers 150s break
+  nowMs += 5000;
+  await scheduler.runTick();
+  assert.equal(store.jobs[1].status, "sent");
+  assert.ok(store.campaigns[0].cooldown_until);
+  assert.ok((store.campaigns[0].pause_reason || "").startsWith("Batch break:"));
+
+  // 60s later (still inside 150s break) -> must NOT send #3
+  nowMs += 60_000;
+  const duringBreak = await scheduler.runTick();
+  assert.equal(duringBreak.processedJobs, 0);
+  assert.equal(store.jobs[2].status, "pending");
+
+  // 100s later (total 160s > 150s) -> resumes automatically and sends #3
+  nowMs += 100_000;
+  const afterBreak = await scheduler.runTick();
+  assert.equal(afterBreak.processedJobs, 1);
+  assert.equal(store.jobs[2].status, "sent");
+  assert.equal(store.campaigns[0].status, "completed");
+  assert.equal(store.campaigns[0].cooldown_until, null);
+  assert.equal(store.campaigns[0].pause_reason, null);
 });

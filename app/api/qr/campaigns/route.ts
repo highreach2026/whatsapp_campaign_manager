@@ -5,7 +5,7 @@ import { normalizePhone, looksLikePhone } from "@/lib/phone";
 import { getBaileysManager } from "@/lib/qr/baileysManager";
 import { ensureQrRuntimeBootstrapped } from "@/lib/qr/bootstrap";
 import { formatDbError, recomputeQrCampaignStats, requireDb } from "@/lib/qr/dbHelpers";
-import { clampRateLimitSettings } from "@/lib/qr/rateLimiter";
+import { clampBatchBreakSettings, clampRateLimitSettings } from "@/lib/qr/rateLimiter";
 import { isRemoteWorkerMode } from "@/lib/qr/runtimeMode";
 import { getQrScheduler } from "@/lib/qr/scheduler";
 import { getQrRateLimitSettings } from "@/lib/qr/settingsStore";
@@ -27,6 +27,9 @@ const createCampaignSchema = z.object({
   delayMaxMs: z.number().int().optional(),
   maxPerMinute: z.number().int().optional(),
   maxRetries: z.number().int().optional(),
+  batchBreakEvery: z.number().int().min(0).max(100).nullable().optional(),
+  batchBreakMinSec: z.number().int().min(30).max(1800).nullable().optional(),
+  batchBreakMaxSec: z.number().int().min(30).max(3600).nullable().optional(),
 });
 
 export async function GET() {
@@ -240,6 +243,12 @@ export async function POST(request: NextRequest) {
       max_retries: input.maxRetries ?? globalSettings.max_retries,
     });
 
+    const clampedBatchBreak = clampBatchBreakSettings({
+      batch_break_every: input.batchBreakEvery,
+      batch_break_min_sec: input.batchBreakMinSec,
+      batch_break_max_sec: input.batchBreakMaxSec,
+    });
+
     const maxAttempts = clampedLimits.max_retries + 1;
     const preparedJobs: any[] = [];
     let pendingCount = 0;
@@ -289,32 +298,55 @@ export async function POST(request: NextRequest) {
     const nowIso = new Date().toISOString();
     const initialCampaignStatus = isScheduledForFuture ? "scheduled" : "running";
 
-    const { data: campaign, error: campErr } = await (db.from("qr_campaigns") as any)
-      .insert({
-        name: input.name,
-        account_id: account.id,
-        template_id: template.id,
-        template_name: template.name,
-        message_body: template.body,
-        media_type: template.media_type || null,
-        media_storage_key: template.media_storage_key || null,
-        media_filename: template.media_filename || null,
-        media_mime: template.media_mime || null,
-        button_text: template.button_text || null,
-        button_url: template.button_url || null,
-        status: initialCampaignStatus,
-        scheduled_at: isScheduledForFuture ? input.scheduledAt : null,
-        delay_min_ms: clampedLimits.min_delay_ms,
-        delay_max_ms: clampedLimits.max_delay_ms,
-        max_per_minute: clampedLimits.max_per_minute,
-        max_retries: clampedLimits.max_retries,
-        total_count: preparedJobs.length,
-        pending_count: pendingCount,
-        skipped_count: skippedCount,
-        started_at: initialCampaignStatus === "running" ? nowIso : null,
-      })
+    const campaignInsertPayload: Record<string, any> = {
+      name: input.name,
+      account_id: account.id,
+      template_id: template.id,
+      template_name: template.name,
+      message_body: template.body,
+      media_type: template.media_type || null,
+      media_storage_key: template.media_storage_key || null,
+      media_filename: template.media_filename || null,
+      media_mime: template.media_mime || null,
+      button_text: template.button_text || null,
+      button_url: template.button_url || null,
+      status: initialCampaignStatus,
+      scheduled_at: isScheduledForFuture ? input.scheduledAt : null,
+      delay_min_ms: clampedLimits.min_delay_ms,
+      delay_max_ms: clampedLimits.max_delay_ms,
+      max_per_minute: clampedLimits.max_per_minute,
+      max_retries: clampedLimits.max_retries,
+      batch_break_every: clampedBatchBreak.batch_break_every,
+      batch_break_min_sec: clampedBatchBreak.batch_break_min_sec,
+      batch_break_max_sec: clampedBatchBreak.batch_break_max_sec,
+      total_count: preparedJobs.length,
+      pending_count: pendingCount,
+      skipped_count: skippedCount,
+      started_at: initialCampaignStatus === "running" ? nowIso : null,
+    };
+
+    let { data: campaign, error: campErr } = await (db.from("qr_campaigns") as any)
+      .insert(campaignInsertPayload)
       .select("*")
       .single();
+
+    if (
+      campErr &&
+      /batch_break_/i.test(String(campErr.message || ""))
+    ) {
+      const {
+        batch_break_every: _e,
+        batch_break_min_sec: _min,
+        batch_break_max_sec: _max,
+        ...fallbackPayload
+      } = campaignInsertPayload;
+      const retry = await (db.from("qr_campaigns") as any)
+        .insert(fallbackPayload)
+        .select("*")
+        .single();
+      campaign = retry.data;
+      campErr = retry.error;
+    }
 
     if (campErr) {
       const formatted = formatDbError(campErr);

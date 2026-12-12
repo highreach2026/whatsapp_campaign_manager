@@ -53,3 +53,10 @@ create table if not exists public.qr_worker_status (
 alter table public.whatsapp_session_state enable row level security;
 alter table public.qr_media_assets enable row level security;
 alter table public.qr_worker_status enable row level security;
+
+-- Automated batch cooldown break columns for bulk/scheduled QR campaigns
+alter table public.qr_campaigns
+  add column if not exists batch_break_every integer,
+  add column if not exists batch_break_min_sec integer,
+  add column if not exists batch_break_max_sec integer,
+  add column if not exists cooldown_until timestamptz;

@@ -1,7 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase";
 import { getBaileysManager, QrSendError, type QrSendPayload, type QrSendResult } from "./baileysManager";
 import { recomputeQrCampaignStats } from "./dbHelpers";
-import { AccountRateLimiter } from "./rateLimiter";
+import { AccountRateLimiter, computeBatchBreakMs } from "./rateLimiter";
 import { getQrRateLimitSettings } from "./settingsStore";
 import type { QrCampaign, QrCampaignJob, QrRateLimitSettings } from "./types";
 
@@ -123,12 +123,15 @@ class SupabaseSchedulerStore implements SchedulerStore {
   async updateCampaign(id: string, fields: Record<string, any>): Promise<void> {
     const db = supabaseAdmin();
     if (!db) return;
-    await (db.from("qr_campaigns") as any)
-      .update({
-        ...fields,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", id);
+    const payload = {
+      ...fields,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await (db.from("qr_campaigns") as any).update(payload).eq("id", id);
+    if (error && "cooldown_until" in payload && /cooldown_until/i.test(String(error.message || ""))) {
+      const { cooldown_until: _ignored, ...fallbackPayload } = payload;
+      await (db.from("qr_campaigns") as any).update(fallbackPayload).eq("id", id);
+    }
   }
 
   async claimNextPendingJob(campaignId: string, nowIso: string): Promise<QrCampaignJob | null> {
@@ -225,7 +228,9 @@ export class QrCampaignScheduler {
   private readonly sender: SchedulerSender;
   private readonly rateLimiter: AccountRateLimiter;
   private readonly now: () => number;
+  private readonly rng: () => number;
   private readonly seededAccounts = new Set<string>();
+  private readonly campaignCooldownUntil = new Map<string, number>();
   private timer: ReturnType<typeof setTimeout> | null = null;
   private running = false;
   private tickInProgress = false;
@@ -236,11 +241,13 @@ export class QrCampaignScheduler {
     sender?: SchedulerSender;
     rateLimiter?: AccountRateLimiter;
     now?: () => number;
+    rng?: () => number;
   }) {
     this.store = opts?.store || new SupabaseSchedulerStore();
     this.sender = opts?.sender || getBaileysManager();
     this.rateLimiter = opts?.rateLimiter || new AccountRateLimiter();
     this.now = opts?.now || (() => Date.now());
+    this.rng = opts?.rng || Math.random;
   }
 
   start() {
@@ -350,6 +357,24 @@ export class QrCampaignScheduler {
           });
         }
 
+        // Honor automated batch cooldown breaks (persisted via cooldown_until + in-memory).
+        const dbCooldownMs = campaign.cooldown_until ? Date.parse(campaign.cooldown_until) : 0;
+        const memCooldownMs = this.campaignCooldownUntil.get(campaign.id) || 0;
+        const cooldownUntilMs = Math.max(
+          Number.isFinite(dbCooldownMs) ? dbCooldownMs : 0,
+          memCooldownMs
+        );
+        if (cooldownUntilMs > nowMs) {
+          continue;
+        }
+        if (cooldownUntilMs > 0 || (campaign.pause_reason || "").startsWith("Batch break:")) {
+          this.campaignCooldownUntil.delete(campaign.id);
+          await this.store.updateCampaign(campaign.id, {
+            cooldown_until: null,
+            pause_reason: null,
+          });
+        }
+
         if (handledAccountsThisTick.has(accountId)) continue;
 
         // Seed recent send history for this account once after boot so hourly/minute limits survive restarts.
@@ -432,6 +457,33 @@ export class QrCampaignScheduler {
             locked_at: null,
             last_error: null,
           });
+
+          // Trigger an automated random batch break after every N sent messages (if more remain).
+          const breakEvery = campaign.batch_break_every || 0;
+          const newSentCount = (campaign.sent_count || 0) + 1;
+          const remainingPending = Math.max(0, (campaign.pending_count || 0) - 1);
+          if (breakEvery > 0 && newSentCount % breakEvery === 0 && remainingPending > 0) {
+            const breakMs = computeBatchBreakMs(
+              campaign.batch_break_min_sec ?? 120,
+              campaign.batch_break_max_sec ?? 300,
+              this.rng
+            );
+            const untilMs = this.now() + breakMs;
+            const untilIso = new Date(untilMs).toISOString();
+            this.campaignCooldownUntil.set(campaign.id, untilMs);
+
+            const totalSec = Math.round(breakMs / 1000);
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            const durLabel = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+            await this.store.updateCampaign(campaign.id, {
+              cooldown_until: untilIso,
+              pause_reason: `Batch break: pausing ${durLabel} after ${newSentCount} sent (resumes automatically).`,
+            });
+            console.info(
+              `[QR-Scheduler] Batch break triggered for campaign ${campaign.id}: ${durLabel} after ${newSentCount} sent.`
+            );
+          }
         } catch (err: any) {
           const isQrErr = err instanceof QrSendError;
           const errorMessage = err?.message || "Failed to send message.";

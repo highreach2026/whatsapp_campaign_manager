@@ -42,6 +42,10 @@ export default function QrCampaignsPanel({
   const [scheduleMode, setScheduleMode] = useState<"now" | "scheduled">("now");
   const [scheduledLocal, setScheduledLocal] = useState("");
   const [missingVariableMode, setMissingVariableMode] = useState<"skip" | "blank">("skip");
+  const [enableBatchBreak, setEnableBatchBreak] = useState(true);
+  const [batchBreakEvery, setBatchBreakEvery] = useState(30);
+  const [batchBreakMinSec, setBatchBreakMinSec] = useState(120);
+  const [batchBreakMaxSec, setBatchBreakMaxSec] = useState(300);
   const [submitting, setSubmitting] = useState(false);
 
   const [rescheduleId, setRescheduleId] = useState<string | null>(null);
@@ -145,6 +149,9 @@ export default function QrCampaignsPanel({
           groupIds: selectedGroups,
           scheduledAt: scheduledAtIso,
           missingVariableMode,
+          batchBreakEvery: enableBatchBreak ? batchBreakEvery : 0,
+          batchBreakMinSec: enableBatchBreak ? batchBreakMinSec : null,
+          batchBreakMaxSec: enableBatchBreak ? Math.max(batchBreakMinSec, batchBreakMaxSec) : null,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -398,6 +405,79 @@ export default function QrCampaignsPanel({
               </label>
             )}
 
+            <div
+              style={{
+                border: "1px solid var(--border, #2a2f3a)",
+                borderRadius: 10,
+                padding: 12,
+                background: "rgba(255,255,255,0.02)",
+              }}
+            >
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  cursor: "pointer",
+                  marginBottom: enableBatchBreak ? 10 : 0,
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={enableBatchBreak}
+                  onChange={(e) => setEnableBatchBreak(e.target.checked)}
+                />
+                <b>Automated Random Break Between Batches</b>
+              </label>
+
+              {enableBatchBreak && (
+                <>
+                  <div className="grid two" style={{ gap: 10 }}>
+                    <label>
+                      Break after every (contacts)
+                      <input
+                        type="number"
+                        min={5}
+                        max={100}
+                        value={batchBreakEvery}
+                        onChange={(e) => setBatchBreakEvery(Number(e.target.value) || 30)}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Min break (seconds)
+                      <input
+                        type="number"
+                        min={30}
+                        max={1800}
+                        step={10}
+                        value={batchBreakMinSec}
+                        onChange={(e) => setBatchBreakMinSec(Number(e.target.value) || 120)}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Max break (seconds)
+                      <input
+                        type="number"
+                        min={30}
+                        max={3600}
+                        step={10}
+                        value={batchBreakMaxSec}
+                        onChange={(e) => setBatchBreakMaxSec(Number(e.target.value) || 300)}
+                        required
+                      />
+                    </label>
+                  </div>
+                  <small className="muted" style={{ display: "block", marginTop: 6 }}>
+                    After every {batchBreakEvery} contacts sent, the worker automatically pauses for a random{" "}
+                    {Math.round(batchBreakMinSec / 60 * 10) / 10}–
+                    {Math.round(Math.max(batchBreakMinSec, batchBreakMaxSec) / 60 * 10) / 10} min cooldown break before continuing.
+                  </small>
+                </>
+              )}
+            </div>
+
             <div className="sendSummary">
               <div>
                 <span>Recipients</span>
@@ -410,8 +490,12 @@ export default function QrCampaignsPanel({
                 </b>
               </div>
               <div>
-                <span>Safety</span>
-                <b>Opt-in + Dedup</b>
+                <span>Batch Break</span>
+                <b>
+                  {enableBatchBreak
+                    ? `Every ${batchBreakEvery} (${batchBreakMinSec}–${Math.max(batchBreakMinSec, batchBreakMaxSec)}s)`
+                    : "Off"}
+                </b>
               </div>
             </div>
 

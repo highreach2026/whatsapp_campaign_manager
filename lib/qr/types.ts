@@ -104,6 +104,10 @@ export interface QrCampaign {
   delay_max_ms: number;
   max_per_minute: number;
   max_retries: number;
+  batch_break_every?: number | null;
+  batch_break_min_sec?: number | null;
+  batch_break_max_sec?: number | null;
+  cooldown_until?: string | null;
   total_count: number;
   pending_count: number;
   sent_count: number;

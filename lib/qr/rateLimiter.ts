@@ -17,7 +17,71 @@ export const QR_SAFETY_BOUNDS = {
   MAX_BATCH_CAP: 200,
   MAX_RETRIES_MIN: 0,
   MAX_RETRIES_CAP: 3,
+  BATCH_BREAK_EVERY_MIN: 5,
+  BATCH_BREAK_EVERY_MAX: 100,
+  BATCH_BREAK_MIN_SEC_FLOOR: 30,
+  BATCH_BREAK_MIN_SEC_CEIL: 1800,
+  BATCH_BREAK_MAX_SEC_CEIL: 3600,
 } as const;
+
+export interface BatchBreakSettings {
+  batch_break_every: number | null;
+  batch_break_min_sec: number | null;
+  batch_break_max_sec: number | null;
+}
+
+export function clampBatchBreakSettings(input: {
+  batch_break_every?: number | null;
+  batch_break_min_sec?: number | null;
+  batch_break_max_sec?: number | null;
+}): BatchBreakSettings {
+  const rawEvery = input.batch_break_every;
+  if (rawEvery === null || rawEvery === undefined || rawEvery <= 0) {
+    return {
+      batch_break_every: null,
+      batch_break_min_sec: null,
+      batch_break_max_sec: null,
+    };
+  }
+
+  const every = clamp(
+    rawEvery,
+    QR_SAFETY_BOUNDS.BATCH_BREAK_EVERY_MIN,
+    QR_SAFETY_BOUNDS.BATCH_BREAK_EVERY_MAX
+  );
+  const minSec = clamp(
+    input.batch_break_min_sec ?? 120,
+    QR_SAFETY_BOUNDS.BATCH_BREAK_MIN_SEC_FLOOR,
+    QR_SAFETY_BOUNDS.BATCH_BREAK_MIN_SEC_CEIL
+  );
+  const maxSecRaw = clamp(
+    input.batch_break_max_sec ?? Math.max(minSec + 60, 300),
+    QR_SAFETY_BOUNDS.BATCH_BREAK_MIN_SEC_FLOOR,
+    QR_SAFETY_BOUNDS.BATCH_BREAK_MAX_SEC_CEIL
+  );
+  const maxSec = Math.max(minSec, maxSecRaw);
+
+  return {
+    batch_break_every: every,
+    batch_break_min_sec: minSec,
+    batch_break_max_sec: maxSec,
+  };
+}
+
+/**
+ * Computes a randomized cooldown break duration (in ms) between batches.
+ */
+export function computeBatchBreakMs(
+  minSec: number,
+  maxSec: number,
+  rng: () => number = Math.random
+): number {
+  const lowSec = Math.max(QR_SAFETY_BOUNDS.BATCH_BREAK_MIN_SEC_FLOOR, Math.floor(minSec));
+  const highSec = Math.max(lowSec, Math.floor(maxSec));
+  const lowMs = lowSec * 1000;
+  const highMs = highSec * 1000;
+  return lowMs + Math.floor(rng() * (highMs - lowMs + 1));
+}
 
 function envInt(name: string, fallback: number): number {
   const parsed = Number(process.env[name]);
