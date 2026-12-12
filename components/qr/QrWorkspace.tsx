@@ -24,7 +24,7 @@ const DEFAULT_SETTINGS: QrRateLimitSettings = {
   max_delay_ms: 8000,
   max_per_minute: 10,
   max_per_hour: 100,
-  max_campaign_batch: 50,
+  max_campaign_batch: 1000,
   max_retries: 2,
 };
 

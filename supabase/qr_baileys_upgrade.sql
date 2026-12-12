@@ -154,7 +154,7 @@ create table if not exists public.qr_settings (
   max_delay_ms integer not null default 8000,
   max_per_minute integer not null default 10,
   max_per_hour integer not null default 100,
-  max_campaign_batch integer not null default 50,
+  max_campaign_batch integer not null default 1000,
   max_retries integer not null default 2,
   updated_at timestamptz not null default now()
 );

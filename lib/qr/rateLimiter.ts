@@ -99,7 +99,7 @@ export function defaultRateLimitSettings(): QrRateLimitSettings {
     max_delay_ms: envInt("QR_MAX_DELAY_MS", 8000),
     max_per_minute: envInt("QR_MAX_PER_MINUTE", 10),
     max_per_hour: envInt("QR_MAX_PER_HOUR", 100),
-    max_campaign_batch: envInt("QR_MAX_CAMPAIGN_BATCH", 50),
+    max_campaign_batch: envInt("QR_MAX_CAMPAIGN_BATCH", 1000),
     max_retries: envInt("QR_MAX_RETRIES", 2),
   });
 }
@@ -133,7 +133,7 @@ export function clampRateLimitSettings(
     )
   );
   const maxCampaignBatch = clamp(
-    input.max_campaign_batch ?? 50,
+    input.max_campaign_batch ?? 1000,
     QR_SAFETY_BOUNDS.MAX_BATCH_MIN,
     QR_SAFETY_BOUNDS.MAX_BATCH_CAP
   );

@@ -130,6 +130,25 @@ export default function QrCampaignsPanel({
     });
   }
 
+  async function raiseBatchLimitTo1000() {
+    try {
+      const res = await fetch("/api/qr/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...settings, max_campaign_batch: 1000 }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        onNotice(data.error || "Failed to update batch limit.");
+      } else {
+        onNotice("Updated max campaign batch limit to 1,000 recipients.");
+        await onRefresh();
+      }
+    } catch (err: any) {
+      onNotice(err?.message || "Failed to update batch limit.");
+    }
+  }
+
   async function launchCampaign(e: FormEvent) {
     e.preventDefault();
     if (!accountId) return onNotice("Select a WhatsApp QR account first.");
@@ -268,6 +287,11 @@ export default function QrCampaignsPanel({
             <b>
               {deduplicatedEligibleCount} unique opted-in recipient(s) (max {settings.max_campaign_batch})
             </b>
+            {settings.max_campaign_batch < 1000 && (
+              <button type="button" className="secondary" onClick={raiseBatchLimitTo1000}>
+                Set max to 1,000
+              </button>
+            )}
           </div>
 
           <div className="contactList">
