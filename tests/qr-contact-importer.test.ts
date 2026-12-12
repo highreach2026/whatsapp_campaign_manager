@@ -46,6 +46,29 @@ test("parseContactsFile imports Excel (.xlsx) workbooks with opt-in enforcement"
   assert.equal(result.rejected.length, 1);
 });
 
+test("parseContactsFile recognizes Mobile Number, Business Name, and City / Area headers while keeping opt_in mandatory", async () => {
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Leads");
+  sheet.addRow(["Business Name", "Mobile Number", "City / Area", "Opt In"]);
+  sheet.addRow(["Bright Kids", "+91 96320 82933", "Bengaluru", "yes"]);
+  sheet.addRow(["No Consent School", "+91 94810 04440", "Bengaluru", ""]);
+
+  const raw = await workbook.xlsx.writeBuffer();
+  const result = await parseContactsFile(
+    Buffer.from(raw),
+    "business_list.xlsx",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  );
+
+  assert.equal(result.valid.length, 1);
+  assert.equal(result.valid[0].phone, "919632082933");
+  assert.equal(result.valid[0].name, "Bright Kids");
+  assert.equal(result.valid[0].company, "Bright Kids");
+  assert.equal(result.valid[0].city, "Bengaluru");
+  assert.equal(result.rejected.length, 1);
+  assert.match(result.rejected[0].reason, /opt_in/);
+});
+
 test("parseContactsFile rejects legacy .xls with clear guidance", async () => {
   await assert.rejects(
     () => parseContactsFile(Buffer.from("fake"), "old_leads.xls", "application/vnd.ms-excel"),

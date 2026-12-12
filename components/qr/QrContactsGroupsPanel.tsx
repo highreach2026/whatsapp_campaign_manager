@@ -56,8 +56,11 @@ export default function QrContactsGroupsPanel({
         onNotice(data.error || "Import failed.");
       } else {
         const grpNote = data.addedToGroup ? ` Added ${data.addedToGroup} to group.` : "";
+        const firstReason = data.rejectedRows?.[0]?.reason
+          ? ` Reason: ${data.rejectedRows[0].reason}.`
+          : "";
         onNotice(
-          `Imported ${data.imported ?? 0} contacts (${String(data.format || "csv").toUpperCase()}). Rejected ${data.rejected ?? 0}.${grpNote}`
+          `Imported ${data.imported ?? 0} contacts (${String(data.format || "csv").toUpperCase()}). Rejected ${data.rejected ?? 0}.${firstReason}${grpNote}`
         );
         e.currentTarget.reset();
         await onRefresh();

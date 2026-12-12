@@ -5,12 +5,18 @@ import { looksLikePhone, normalizePhone } from "@/lib/phone";
 const STANDARD_COLUMNS = new Set([
   "phone",
   "mobile",
+  "mobile_number",
+  "contact_number",
   "whatsapp",
   "phone_number",
   "name",
   "full_name",
+  "business_name",
   "company",
+  "company_name",
   "city",
+  "city_/_area",
+  "city_area",
   "tags",
   "opt_in",
   "optin",
@@ -141,10 +147,17 @@ export async function parseContactsFile(
   const nowIso = new Date().toISOString();
 
   for (const row of rows) {
-    const rawPhone = row.phone || row.mobile || row.whatsapp || row.phone_number || "";
+    const rawPhone =
+      row.phone ||
+      row.mobile ||
+      row.mobile_number ||
+      row.contact_number ||
+      row.whatsapp ||
+      row.phone_number ||
+      "";
     const phone = normalizePhone(rawPhone);
     if (!looksLikePhone(phone)) {
-      rejected.push({ phone: rawPhone, reason: "Invalid phone" });
+      rejected.push({ phone: rawPhone, reason: "Invalid or missing phone number" });
       continue;
     }
 
@@ -162,11 +175,15 @@ export async function parseContactsFile(
       }
     }
 
+    const resolvedName = (row.name || row.full_name || row.business_name || "").trim() || null;
+    const resolvedCompany = (row.company || row.company_name || row.business_name || "").trim() || null;
+    const resolvedCity = (row.city || row["city_/_area"] || row.city_area || "").trim() || null;
+
     validByPhone.set(phone, {
       phone,
-      name: (row.name || row.full_name || "").trim() || null,
-      company: (row.company || "").trim() || null,
-      city: (row.city || "").trim() || null,
+      name: resolvedName,
+      company: resolvedCompany,
+      city: resolvedCity,
       tags: (row.tags || "")
         .split(",")
         .map((x) => x.trim())
