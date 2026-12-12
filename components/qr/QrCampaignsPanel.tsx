@@ -116,8 +116,18 @@ export default function QrCampaignsPanel({
   }
 
   function toggleAllContacts() {
-    if (selectedContacts.length === eligibleContacts.length) setSelectedContacts([]);
-    else setSelectedContacts(eligibleContacts.map((c) => c.id));
+    if (selectedContacts.length > 0) setSelectedContacts([]);
+    else setSelectedContacts(eligibleContacts.slice(0, settings.max_campaign_batch).map((c) => c.id));
+  }
+
+  function trimToBatchLimit() {
+    setSelectedGroups([]);
+    setSelectedContacts((prev) => {
+      if (prev.length > settings.max_campaign_batch) {
+        return prev.slice(0, settings.max_campaign_batch);
+      }
+      return eligibleContacts.slice(0, settings.max_campaign_batch).map((c) => c.id);
+    });
   }
 
   async function launchCampaign(e: FormEvent) {
@@ -249,8 +259,10 @@ export default function QrCampaignsPanel({
 
           <div className="audienceTools" style={{ marginTop: 14 }}>
             <button type="button" className="secondary" onClick={toggleAllContacts}>
-              {selectedContacts.length === eligibleContacts.length && eligibleContacts.length
+              {selectedContacts.length > 0
                 ? "Clear individual selection"
+                : eligibleContacts.length > settings.max_campaign_batch
+                ? `Select first ${settings.max_campaign_batch} (batch limit)`
                 : "Select all opted-in"}
             </button>
             <b>
@@ -499,6 +511,28 @@ export default function QrCampaignsPanel({
               </div>
             </div>
 
+            {deduplicatedEligibleCount > settings.max_campaign_batch && (
+              <div
+                className="notice"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  flexWrap: "wrap",
+                }}
+              >
+                <span>
+                  Selected <b>{deduplicatedEligibleCount}</b> recipients, which exceeds your current batch limit of{" "}
+                  <b>{settings.max_campaign_batch}</b>. Trim your selection or raise the limit (up to 200) in{" "}
+                  <b>Rate Limits</b>.
+                </span>
+                <button type="button" className="secondary" onClick={trimToBatchLimit}>
+                  Trim to {settings.max_campaign_batch}
+                </button>
+              </div>
+            )}
+
             <button
               type="submit"
               className="send"
@@ -510,6 +544,8 @@ export default function QrCampaignsPanel({
             >
               {submitting
                 ? "Queuing…"
+                : deduplicatedEligibleCount > settings.max_campaign_batch
+                ? `Reduce to ≤ ${settings.max_campaign_batch} recipients`
                 : scheduleMode === "scheduled"
                 ? "Schedule QR Campaign"
                 : "Start Bulk Campaign"}
