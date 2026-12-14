@@ -733,6 +733,7 @@ async function logoutAccount(accountId) {
 const sendHistory = new Map();
 const nextAllowedAt = new Map();
 const seededAccounts = new Set();
+const campaignCooldownUntil = new Map();
 
 function clampInt(val, min, max) {
   const n = Number(val);
@@ -995,7 +996,17 @@ async function schedulerTick() {
   for (const campaign of campaigns) {
     if (shuttingDown) return;
     const accountId = campaign.account_id;
-    if (!accountId) continue;
+    if (!accountId) {
+      await db
+        .from("qr_campaigns")
+        .update({
+          status: "paused",
+          pause_reason: "No WhatsApp account assigned to this campaign (account may have been deleted).",
+          updated_at: nowIso,
+        })
+        .eq("id", campaign.id);
+      continue;
+    }
 
     const rt = runtimes.get(accountId);
     const connected = Boolean(rt && rt.status === "connected" && rt.socket);
@@ -1018,6 +1029,24 @@ async function schedulerTick() {
       await db
         .from("qr_campaigns")
         .update({ status: "running", pause_reason: null, updated_at: nowIso })
+        .eq("id", campaign.id);
+    }
+
+    // Honor automated batch cooldown breaks (persisted via cooldown_until + in-memory).
+    const dbCooldownMs = campaign.cooldown_until ? Date.parse(campaign.cooldown_until) : 0;
+    const memCooldownMs = campaignCooldownUntil.get(campaign.id) || 0;
+    const cooldownUntilMs = Math.max(
+      Number.isFinite(dbCooldownMs) ? dbCooldownMs : 0,
+      memCooldownMs
+    );
+    if (cooldownUntilMs > nowMs) {
+      continue;
+    }
+    if (cooldownUntilMs > 0 || (campaign.pause_reason || "").startsWith("Batch break:")) {
+      campaignCooldownUntil.delete(campaign.id);
+      await db
+        .from("qr_campaigns")
+        .update({ cooldown_until: null, pause_reason: null, updated_at: nowIso })
         .eq("id", campaign.id);
     }
 
@@ -1114,6 +1143,39 @@ async function schedulerTick() {
           updated_at: sentIso,
         })
         .eq("id", job.id);
+
+      // Trigger an automated random batch break after every N sent messages (if more remain).
+      const breakEvery = campaign.batch_break_every || 0;
+      const newSentCount = (campaign.sent_count || 0) + 1;
+      const remainingPending = Math.max(0, (campaign.pending_count || 0) - 1);
+      if (breakEvery > 0 && newSentCount % breakEvery === 0 && remainingPending > 0) {
+        const lowSec = Math.max(30, Math.floor(campaign.batch_break_min_sec ?? 120));
+        const highSec = Math.max(lowSec, Math.floor(campaign.batch_break_max_sec ?? 300));
+        const lowMs = lowSec * 1000;
+        const highMs = highSec * 1000;
+        const breakMs = lowMs + Math.floor(Math.random() * (highMs - lowMs + 1));
+        const untilMs = Date.now() + breakMs;
+        const untilIso = new Date(untilMs).toISOString();
+        campaignCooldownUntil.set(campaign.id, untilMs);
+
+        const totalSec = Math.round(breakMs / 1000);
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec % 60;
+        const durLabel = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+        await db
+          .from("qr_campaigns")
+          .update({
+            cooldown_until: untilIso,
+            pause_reason: `Batch break: pausing ${durLabel} after ${newSentCount} sent (resumes automatically).`,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", campaign.id);
+        log("info", "Batch break triggered", {
+          campaignId: campaign.id,
+          duration: durLabel,
+          sentCount: newSentCount,
+        });
+      }
     } catch (err) {
       const errMsg = err?.message || "Send failed";
       if (err?.disconnected) {
